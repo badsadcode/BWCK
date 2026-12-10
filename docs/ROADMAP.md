@@ -1,0 +1,23 @@
+# Roadmap / ideas
+
+Rough priority order. Bad ideas welcome.
+
+## Next
+- [ ] First Windows test pass of the editor shell; fix whatever falls out
+- [ ] Vertex & edge editing for brushes (with convexity check)
+- [ ] Texture lock when moving/rotating brushes; face UV gizmo (fit, align to edge, justify)
+- [ ] Material thumbnails in the materials panel and asset browser previews for models
+- [ ] Terrain painting (splat layers exported as vertex colors / splat textures)
+- [ ] Prefabs: save a selection as a reusable `.bwprefab`, instance it, propagate edits
+- [ ] Multiple selection gizmo pivot options (center / primary / world origin)
+
+## Later
+- [ ] Layers (visibility/lock sets) and a "current layer" for new objects
+- [ ] Measure tool and level metrics overlay (jump height, player capsule, door width)
+- [ ] Scatter tool (paint trees/rocks on terrain with random rotation/scale)
+- [ ] Road splines with intersections and sidewalks; spline-driven mesh deformation
+- [ ] Lightmap UV2 generation on export
+- [ ] Occluder / portal volumes, navmesh preview
+- [ ] Map streaming: split big worlds into exported chunks
+- [ ] Live link: push changes into a running Godot instance
+- [ ] Plugin API for custom tools and entity editors

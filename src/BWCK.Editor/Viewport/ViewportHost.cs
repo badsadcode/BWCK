@@ -182,7 +182,8 @@ public sealed class ViewportHost : UserControl
 
     private void OnRender(TimeSpan delta)
     {
-        if (_renderer == null) return;
+        // Collapsed (another viewport is maximized) or not laid out yet: skip the frame entirely.
+        if (_renderer == null || !IsVisible || _gl.ActualWidth < 2 || _gl.ActualHeight < 2) return;
         var now = DateTime.UtcNow;
         float dt = (float)Math.Clamp((now - _lastFrame).TotalSeconds, 0, 0.1);
         _lastFrame = now;

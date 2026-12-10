@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Command-line companion: export maps without opening the editor (build scripts, CI). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>bwck-cli</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BWCK.Core\BWCK.Core.csproj" />
+    <ProjectReference Include="..\..\src\BWCK.IO\BWCK.IO.csproj" />
+  </ItemGroup>
+</Project>

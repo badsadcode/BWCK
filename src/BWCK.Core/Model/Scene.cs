@@ -98,6 +98,7 @@ public sealed class Scene
 {
     public const int CurrentFormatVersion = 1;
 
+    [Browsable(false)]
     public int FormatVersion { get; set; } = CurrentFormatVersion;
 
     [Category("Map")]

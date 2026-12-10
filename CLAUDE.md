@@ -1,0 +1,25 @@
+# BWCK — notes for whoever (human or AI) works on this next
+
+Studio motto #001: *"Code shall remain understandable to whichever AI inherits this mess."*
+
+## Build / test
+- .NET 8. `dotnet build BWCK.sln`, `dotnet test tests/BWCK.Core.Tests`.
+- The editor (`src/BWCK.Editor`) is WPF: it builds anywhere (`EnableWindowsTargeting`) but only runs on Windows.
+- Renderer check without a GPU: `xvfb-run -a -s "-screen 0 1280x1024x24" dotnet run --project tools/RenderSmokeTest -- out`
+- Godot addon check: `tools/test-godot-import.sh /path/to/godot` (prints `RESULT: OK`).
+
+## Architecture in one breath
+- `BWCK.Core` has no UI/GPU deps: `Scene` → tree of `SceneNode` (polymorphic JSON via `$type`).
+  Brushes are convex plane sets in node-local space (double precision); polygons are derived and cached.
+- Every edit goes through `EditorDocument.Execute(name, tx => …)`: call `tx.Modify(node)` BEFORE mutating,
+  `tx.Add/Remove` for structure, `tx.ModifySceneSettings()` before touching environment/materials/export.
+  Undo stores JSON snapshots. Long drags use `BeginInteractive` → `Update` → `Commit/Cancel`.
+- `EditorDocument.Changed(ChangeKind)` is the one event views listen to.
+- Renderer caches GPU meshes by node `Revision`; `ChangeTransaction.Commit` bumps revisions.
+- Export is glTF + `extras.bwck` (documented in docs/EXPORT.md) — keep the Godot addon in sync when it changes.
+
+## Conventions
+- Y-up, right-handed, meters, Euler degrees YXZ, colors sRGB hex.
+- System.Numerics row-vector matrices; uploaded to GL with transpose=false.
+- Tool settings are plain classes shown by the reflection `PropertyGrid` — use `[Category]`, `[DisplayName]`,
+  `[Description]`, `[Range]`, `[MaterialName]`, `[EntityClass]`, `[AssetPath]`.

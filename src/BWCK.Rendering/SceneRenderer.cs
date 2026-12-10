@@ -502,9 +502,9 @@ public sealed class SceneRenderer : IDisposable
         if (mesh == null) return;
         p.Set("uModel", world);
         p.Set("uColor", color);
-        GL.PolygonMode(MaterialFace.FrontAndBack, PolygonMode.Line);
+        GL.PolygonMode(TriangleFace.FrontAndBack, PolygonMode.Line);
         mesh.DrawAll();
-        GL.PolygonMode(MaterialFace.FrontAndBack, PolygonMode.Fill);
+        GL.PolygonMode(TriangleFace.FrontAndBack, PolygonMode.Fill);
         LastDrawCalls++;
     }
 

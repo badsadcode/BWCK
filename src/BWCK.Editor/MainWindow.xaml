@@ -1,1 +1,11 @@
-<Window x:Class="BWCK.Editor.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"/>
+<Window x:Class="BWCK.Editor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bad Worlds Creation Kit" Width="1600" Height="950"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}"
+        Foreground="{StaticResource TextBrush}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <!-- The layout is built in MainWindow.xaml.cs: it is mostly generated from the tool/action tables. -->
+    <DockPanel x:Name="Root" />
+</Window>
