@@ -111,12 +111,19 @@ public abstract class SceneNode
         Parent = null;
     }
 
+    /// <summary>This node and everything below it, depth-first pre-order (parent before children, children in
+    /// order). Uses an explicit stack: nested recursive iterators cost O(nodes × depth) and an allocation per node,
+    /// which showed up as ~2 ms per frame per viewport on a 7k-brush level.</summary>
     public IEnumerable<SceneNode> SelfAndDescendants()
     {
-        yield return this;
-        foreach (var c in Children)
-            foreach (var d in c.SelfAndDescendants())
-                yield return d;
+        var stack = new Stack<SceneNode>();
+        stack.Push(this);
+        while (stack.Count > 0)
+        {
+            var n = stack.Pop();
+            yield return n;
+            for (int i = n.Children.Count - 1; i >= 0; i--) stack.Push(n.Children[i]);
+        }
     }
 
     public bool IsDescendantOf(SceneNode other)

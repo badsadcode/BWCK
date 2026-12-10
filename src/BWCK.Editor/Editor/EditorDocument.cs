@@ -35,6 +35,8 @@ public sealed class EditorDocument
     public SelectionSet Selection { get; } = new();
     public EntityDefinitions EntityDefs { get; private set; } = EntityDefinitions.CreateDefaults();
     public AssetCache Assets { get; }
+    /// <summary>Cached pick data (world boxes/matrices); rebuilt after any <see cref="Changed"/>.</summary>
+    public PickIndex Picks { get; }
 
     private int _savedVersion;
 
@@ -44,6 +46,7 @@ public sealed class EditorDocument
     public EditorDocument()
     {
         Assets = new AssetCache(this);
+        Picks = new PickIndex(this);
         Undo.Changed += () => DirtyChanged?.Invoke();
     }
 

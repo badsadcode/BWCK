@@ -188,14 +188,16 @@ public sealed partial class SceneRenderer : IDisposable
 
     private static List<SceneNode> CollectVisible(Scene scene, RenderSettings settings)
     {
+        // One walk that skips hidden subtrees (IsEffectivelyVisible per node re-walks the parent chain).
         var list = new List<SceneNode>();
-        foreach (var n in scene.AllNodes())
+        bool hideVolumes = settings.GameView || !settings.ShowVolumes;
+        void Visit(SceneNode n)
         {
-            if (!n.IsEffectivelyVisible) continue;
-            if (settings.GameView && n is BrushNode { Role: BrushRole.Trigger or BrushRole.CollisionOnly }) continue;
-            if (!settings.ShowVolumes && n is BrushNode { Role: BrushRole.Trigger or BrushRole.CollisionOnly }) continue;
-            list.Add(n);
+            if (!n.Visible) return;
+            if (!(hideVolumes && n is BrushNode { Role: BrushRole.Trigger or BrushRole.CollisionOnly })) list.Add(n);
+            foreach (var c in n.Children) Visit(c);
         }
+        foreach (var c in scene.Root.Children) Visit(c);
         return list;
     }
 

@@ -46,4 +46,8 @@ Studio motto #001: *"Code shall remain understandable to whichever AI inherits t
 - Performance: `SceneRenderer.Batches.cs` merges static brushes per parent into one mesh (keyed by member
   revisions/transforms; selected brushes stay out of batches); `ViewportHost.NeedsFrame` skips redraws when nothing
   changed: if you add view state that affects drawing, put it in `StateKey()` or call `ViewportHost.RequestRedrawAll()`.
+  Picking goes through `doc.Picks` (`PickIndex` in Picking.cs: flat list of world boxes/matrices, rebuilt on
+  `Doc.Changed`), so any edit must go through `Execute`/`BeginInteractive` or picks go stale. Don't call
+  `IsEffectivelyVisible`/`WorldMatrix` per node in per-frame or per-mouse-move loops: walk the tree once instead.
+  Measure with Release builds (`dotnet run -c Release`); Debug is ~1.5-2x slower on these loops.
 - `NoteNode` is editor-only: the exporter skips it, and `MapDescriber` lists notes first.

@@ -19,7 +19,8 @@ Rough priority order. Bad ideas welcome.
       modular generation (generate *into* a hand-drawn outline), outdoor presets with terrain
 - [x] Big levels: batched static brushes, on-demand viewport redraw, outliner auto-collapse, summarized brief
 - [x] Connect tool (J): corridor (with stairs/ramp, doorways cut) or teleporter pair between two parts of a level
-- [ ] Big levels, next: frustum culling per batch, picking via hierarchy bounds, a virtualized outliner,
+- [x] Big levels: pick index (cached world boxes, ~27x faster hover picking), single-walk visibility, stack-based traversal
+- [ ] Big levels, next: frustum culling per batch and per helper (271 light icons ≈ 1 ms/frame on `grand`),
       a `connect` blueprint item (corridor between two named rooms)
 
 ## Later

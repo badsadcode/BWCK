@@ -132,12 +132,10 @@ public sealed class SelectTool : Tool
     private SceneNode? Pick2D(ViewportMouse e, bool click)
     {
         var hits = new List<(SceneNode Node, float Area)>();
-        foreach (var node in Doc.Scene.AllNodes())
+        foreach (var hit in Picking.RaycastAll(Doc, e.Ray))
         {
-            if (!node.IsEffectivelyVisible || node.IsEffectivelyLocked) continue;
-            if (Picking.RaycastNode(Doc, node, e.Ray) == null) continue;
-            var r = ScreenRect(e.Viewport, node.HierarchyBounds());
-            hits.Add((node, r is { } rr ? (rr.Max.X - rr.Min.X) * (rr.Max.Y - rr.Min.Y) : float.MaxValue));
+            var r = ScreenRect(e.Viewport, hit.Node.WorldBounds());
+            hits.Add((hit.Node, r is { } rr ? (rr.Max.X - rr.Min.X) * (rr.Max.Y - rr.Min.Y) : float.MaxValue));
         }
         if (hits.Count == 0) { if (click) _lastPickPos = null; return null; }
         var order = hits.OrderBy(h => h.Area).Select(h => h.Node).ToList();
