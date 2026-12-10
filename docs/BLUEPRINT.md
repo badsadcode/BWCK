@@ -64,7 +64,7 @@ A **box spec** is either `"min": [..], "max": [..]` or `"pos": [..]` (the **bott
 | `room` | box spec (the **interior**), `wall`, `floorMaterial`, `ceilingMaterial`, `floor`/`ceiling` (bool), `doors`, `windows` | floor, ceiling and 4 walls (named by side) outside the interior box, with openings cut in |
 | `corridor` | `points` (2D `[x,z]` at `y`, or 3D), `width` = 3, `height`, `wall`, `openStart`/`openEnd` = true, materials as for room | a hollow tube. Segments must run along X or Z and be level; use stairs between levels |
 | `carve` | box spec | subtracts the box from every brush built **so far** in this blueprint |
-| `entity` | `class` (required), `pos`, `yaw`, `props`, `brushes` (items, for brush entities like triggers/doors) | an entity |
+| `entity` | `class` (required), `pos`, `yaw`, `props`, `brushes` (items, for brush entities like triggers/doors; see below) | an entity |
 | `light` | `kind` (`point`/`spot`/`sun`), `pos`, `color`, `intensity`, `range`, `angle`, `pitch`, `yaw`, `shadows` | a light |
 | `model` (`prop`) | `asset` (path from the project root), `pos`, `yaw`, `scale` (number or vector), `collision` (`none`/`convex`/`trimesh`), `tint` | a GLB/OBJ prop |
 | `note` / `placeholder` | `pos`, `yaw`, `text`, `kind` (`note`, `todo`, `question`, `idea`, `issue`), `wants`, `author` = "Sage", `size` (0 = point, else area box centered on pos), `done` | an editor-only marker (not exported) |
@@ -72,6 +72,17 @@ A **box spec** is either `"min": [..], "max": [..]` or `"pos": [..]` (the **bott
 | `terrain` | `size` = 256, `resolution` = 129, `material`, `pos`, `height`, `hills` `[{at (2D), radius, height}]`, `noise {amplitude, scale, seed}`, `flatten` `[{min (2D), max (2D), height}]`, `collision` | a heightmap |
 | `group` | `pos`, `yaw`, `items` | a group; its items are local to it |
 | `repeat` | `count`, `step` (vector), `yawStep`, `item` or `items` | copies offset by `step·i` |
+
+### Brush entities (triggers, doors…)
+
+`brushes` are built **in the entity's local space** when the entity has a `pos`, just like a group's items.
+Leave `pos` out and write the brushes in normal coordinates instead. The entity is then placed at the bottom
+center of its brushes. That is usually what you want for triggers:
+
+```jsonc
+{ "type": "entity", "class": "trigger_volume", "props": { "target": "lava_damage" },
+  "brushes": [ { "type": "box", "role": "trigger", "material": "trigger", "min": [-14, 0, 2.5], "max": [-4.5, 1.5, 9] } ] }
+```
 
 ### Doors and windows
 

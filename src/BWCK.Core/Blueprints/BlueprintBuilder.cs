@@ -377,7 +377,19 @@ public sealed class BlueprintBuilder
         e.Position = Vec3(o, "pos", Vector3.Zero);
         e.Rotation = new Vector3(0, Num(o, "yaw", 0), 0);
         parent.AddChild(e);
-        if (o["brushes"] is JsonArray brushes) BuildItems(brushes, e); // brush entities (doors, triggers...)
+        if (o["brushes"] is not JsonArray brushes) return;
+        BuildItems(brushes, e); // brush entities (doors, triggers...)
+        if (o["pos"] == null && e.Children.Count > 0)
+        {
+            // No "pos": the brushes were written in the parent's coordinates. Put the entity at the bottom center
+            // of its brushes and move them into its local space, so the origin is somewhere sensible.
+            var b = Bounds.Empty;
+            foreach (var c in e.Children) b.Encapsulate(c.HierarchyBounds());
+            var origin = new Vector3(b.Center.X, b.Min.Y, b.Center.Z);
+            if (e.Rotation != Vector3.Zero) throw Error("a brush entity without \"pos\" can't have a \"yaw\"; give \"pos\" and local brushes instead");
+            e.Position = origin;
+            foreach (var c in e.Children) c.Position -= origin;
+        }
     }
 
     private void BuildLight(JsonObject o, SceneNode parent)

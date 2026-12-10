@@ -106,5 +106,20 @@ public class BlueprintTests
         Assert.True(brief.IndexOf("On the roof", StringComparison.Ordinal) < brief.IndexOf("## Layout", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void BrushEntityWithoutPosUsesWorldCoordinates()
+    {
+        var scene = new Scene();
+        BlueprintBuilder.Apply(scene, """
+            { "items": [ { "type": "entity", "class": "trigger_volume", "brushes": [ { "type": "box", "role": "trigger", "min": [-14,0,2], "max": [-4,2,8] } ] },
+                         { "type": "entity", "class": "trigger_volume", "pos": [10,0,0], "brushes": [ { "type": "box", "min": [-1,0,-1], "max": [1,2,1] } ] } ] }
+            """);
+        var ents = scene.AllNodes().OfType<EntityNode>().ToList();
+        Assert.Equal(new Vector3(-9, 0, 5), ents[0].Position);
+        var wb = ents[0].Children[0].WorldBounds();
+        Assert.Equal(-14, wb.Min.X, 3); Assert.Equal(8, wb.Max.Z, 3);
+        Assert.Equal(9, ents[1].Children[0].WorldBounds().Min.X, 3); // with pos: local
+    }
+
     private static Matrix4x4 Inv(Matrix4x4 m) { Matrix4x4.Invert(m, out var i); return i; }
 }

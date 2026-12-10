@@ -161,7 +161,7 @@ public static class MapDescriber
                 break;
             default:
                 // Entities/lights/models/paths are listed in their own sections; keep the outline short.
-                sb.AppendLine($"{indent}- {Kind(n)} \"{n.Name}\" at {V(n.WorldPosition)}");
+                sb.AppendLine($"{indent}- {Singular(n)} \"{n.Name}\" at {V(n.WorldPosition)}");
                 break;
         }
     }
@@ -198,6 +198,11 @@ public static class MapDescriber
     {
         BrushNode => "brushes", ModelNode => "models", LightNode => "lights", EntityNode => "entities",
         TerrainNode => "terrains", PathNode => "paths", NoteNode => "notes", GroupNode => "groups", _ => "other",
+    };
+
+    private static string Singular(SceneNode n) => n switch
+    {
+        ModelNode => "model", LightNode => "light", PathNode => "path", EntityNode => "entity", _ => n.GetType().Name.Replace("Node", "").ToLowerInvariant(),
     };
 
     private static Bounds WorldBounds(IEnumerable<SceneNode> nodes)
