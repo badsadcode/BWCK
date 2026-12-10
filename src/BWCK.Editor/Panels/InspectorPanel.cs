@@ -75,6 +75,7 @@ public sealed class InspectorPanel : DockPanel
         TerrainNode => "terrain",
         PathNode p => $"path · {p.Purpose}",
         GroupNode => "group",
+        NoteNode note => note.TypeLabel,
         _ => n.GetType().Name,
     };
 

@@ -617,6 +617,34 @@ public sealed class SceneRenderer : IDisposable
                     if (sel && l.Type == LightType.Point) _helpers.WireSphere(pos, l.Range, lc with { W = 0.35f });
                     break;
                 }
+                case NoteNode note:
+                {
+                    var c = note.KindColor.ToVector3();
+                    float alpha = note.Done ? 0.35f : 1f;
+                    var col = sel ? selColor : hover ? Vector4.One : new Vector4(c, alpha);
+                    if (note.IsArea)
+                    {
+                        var half = note.Size * 0.5f;
+                        if (!cam.IsOrtho) _helpers.SolidBox(-half, half, m, new Vector4(c, note.Done ? 0.04f : 0.09f));
+                        _helpers.Box(-half, half, m, col with { W = col.W * 0.8f }, sel);
+                    }
+                    var pin = note.PinBounds();
+                    var foot = Vector3.Transform(new Vector3(0, pin.Min.Y, 0), m);
+                    var head = Vector3.Transform(new Vector3(0, pin.Max.Y, 0), m);
+                    _helpers.Line(foot, head, col, true);
+                    float hs = MathF.Max(0.1f, px * 6);
+                    _helpers.SolidBox(new Vector3(-hs), new Vector3(hs), Matrix4x4.CreateTranslation(head), col, true);
+                    if (note.Kind == NoteKind.Placeholder)
+                    {
+                        // Facing arrow on the ground: placeholders say which way the thing should look.
+                        var fwd = Vector3.TransformNormal(-Vector3.UnitZ, m);
+                        if (fwd.LengthSquared() > 1e-6f) fwd = Vector3.Normalize(fwd);
+                        float len = note.IsArea ? MathF.Max(0.8f, MathF.Max(note.Size.X, note.Size.Z) * 0.5f) : 1f;
+                        var basePos = note.IsArea ? Vector3.Transform(new Vector3(0, -note.Size.Y * 0.5f + 0.02f, 0), m) : foot + Vector3.UnitY * 0.02f;
+                        _helpers.Arrow(basePos, basePos + fwd * len, MathF.Max(0.04f, px * 2), col, true);
+                    }
+                    break;
+                }
                 case PathNode path:
                 {
                     var col = sel ? selColor : new Vector4(1f, 0.85f, 0.3f, 1f);

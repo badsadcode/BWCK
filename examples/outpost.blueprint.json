@@ -1,0 +1,58 @@
+// Example blueprint: a small outpost. Build it with
+//   bwck-cli build examples/outpost.blueprint.json examples/outpost.bwmap
+// or in the editor: File > Build from blueprint... (tick "watch" to rebuild whenever this file changes).
+// Coordinates: meters, Y up, north = -Z. "pos" of boxes/rooms is the BOTTOM CENTER.
+{
+  "name": "Outpost",
+  "mapName": "Outpost",
+  "description": "Lobby -> corridor -> hall with a balcony. Built from examples/outpost.blueprint.json.",
+  "defaults": { "material": "concrete", "floorMaterial": "metal_floor", "wall": 0.25, "height": 3.5 },
+  "materials": [
+    { "name": "metal_floor", "color": "#5a5f66", "roughness": 0.6, "metallic": 0.3 },
+    { "name": "hazard", "color": "#e0b020" },
+    { "name": "lamp", "color": "#fff1c0", "emission": 1 }
+  ],
+  "environment": { "sunAzimuth": 220, "sunElevation": 35, "fogMode": "linear", "fogStart": 60, "fogEnd": 260 },
+  "items": [
+    { "type": "terrain", "name": "Ground", "size": 200, "resolution": 101, "material": "grass",
+      "hills": [ { "at": [60, 60], "radius": 40, "height": 12 }, { "at": [-70, 30], "radius": 30, "height": 8 } ],
+      "noise": { "amplitude": 0.5, "scale": 25, "seed": 7 },
+      "flatten": [ { "min": [-35, -30], "max": [45, 34], "height": -0.01 } ] },
+
+    { "type": "room", "name": "Lobby", "pos": [-6, 0, 0], "size": [12, 3.5, 16],
+      "doors": [ { "side": "east", "width": 3, "height": 3 }, { "side": "south", "width": 2.4, "height": 2.6 } ],
+      "windows": [ { "side": "west", "offset": -4, "width": 2 }, { "side": "west", "offset": 4, "width": 2 } ] },
+
+    { "type": "corridor", "name": "Service corridor", "points": [[0.25, 0], [13.75, 0]], "width": 3, "height": 3 },
+
+    { "type": "room", "name": "Hall", "pos": [22, 0, 0], "size": [16, 6, 20], "ceilingMaterial": "metal_floor",
+      "doors": [ { "side": "west", "width": 3, "height": 3 } ] },
+    { "type": "stairs", "name": "Balcony stairs", "from": [16, 0, 7], "to": [16, 3, 1], "width": 2, "material": "metal_floor" },
+    { "type": "box", "name": "Balcony", "min": [14, 2.75, -10], "max": [19, 3, 1], "material": "metal_floor" },
+    { "type": "box", "name": "Balcony rail", "min": [18.9, 3, -10], "max": [19, 4, 1], "material": "hazard" },
+    { "type": "repeat", "count": 3, "step": [4, 0, 0],
+      "item": { "type": "pillar", "name": "Pillar", "pos": [21, 0, -4], "radius": 0.4, "height": 6 } },
+
+    { "type": "box", "name": "Loading dock", "pos": [4, 0, 12], "size": [5, 1, 3], "material": "concrete" },
+    { "type": "ramp", "name": "Loading ramp", "from": [4, 0, 17.5], "to": [4, 1, 13.5], "width": 3, "material": "hazard" },
+    { "type": "box", "name": "Crate", "pos": [-9, 0, 13], "size": [1.2, 1.2, 1.2], "material": "wood", "yaw": 20 },
+
+    { "type": "entity", "class": "player_start", "pos": [-6, 0, 22], "yaw": 0 },
+    { "type": "entity", "class": "pickup", "name": "Balcony health", "pos": [16, 3, -8], "props": { "item": "health", "amount": 25 } },
+    { "type": "entity", "class": "trigger_volume", "name": "Corridor alarm", "pos": [7, 0, 0], "props": { "target": "hall_doors", "once": true },
+      "brushes": [ { "type": "box", "role": "trigger", "min": [-1, 0, -1.5], "max": [1, 3, 1.5], "material": "trigger" } ] },
+
+    { "type": "light", "name": "Lobby light", "pos": [-6, 3.1, 0], "color": "#ffe2b0", "intensity": 2, "range": 12 },
+    { "type": "light", "name": "Corridor light", "pos": [7, 2.7, 0], "color": "#ffb060", "intensity": 1.5, "range": 7 },
+    { "type": "light", "kind": "spot", "name": "Hall spot", "pos": [22, 5.6, 0], "pitch": -90, "angle": 70, "range": 10, "intensity": 4 },
+
+    { "type": "road", "name": "Perimeter road", "points": [[-30, 0.02, 30], [40, 0.02, 30], [40, 0.02, -26]], "width": 7 },
+
+    { "type": "placeholder", "wants": "enemy: heavy", "pos": [26, 0, -6], "yaw": 90,
+      "text": "Guards the hall. Faces the corridor door so the player sees him on entry." },
+    { "type": "placeholder", "wants": "ladder", "pos": [14.4, 0, -8], "yaw": -90,
+      "text": "Alternative way up to the balcony from the corridor side? Tom: keep or cut?" },
+    { "type": "note", "kind": "question", "pos": [16, 3, -5], "size": [5, 2.5, 10],
+      "text": "Balcony feels big. Sniper nest, or split it into two levels?" }
+  ]
+}

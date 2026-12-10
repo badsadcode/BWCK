@@ -25,6 +25,8 @@ public sealed class ViewportHost : UserControl
     private readonly GLWpfControl _gl;
     private SceneRenderer? _renderer;
     private readonly OverlayBatch _overlay = new();
+    private readonly Canvas _labels = new() { IsHitTestVisible = false, ClipToBounds = true };
+    private readonly List<Border> _labelPool = new();
     private readonly TextBlock _stats, _hud, _title;
     private readonly ComboBox _kindBox, _modeBox;
     private readonly Border _focusBorder, _header, _hudBorder;
@@ -65,6 +67,7 @@ public sealed class ViewportHost : UserControl
         _gl = new GLWpfControl { Focusable = false };
         var grid = new Grid();
         grid.Children.Add(_gl);
+        grid.Children.Add(_labels);
 
         // ---- header (view kind, mode, maximize)
         _title = new TextBlock { Foreground = Brushes.Gainsboro, Margin = new Thickness(6, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold };
@@ -219,12 +222,62 @@ public sealed class ViewportHost : UserControl
             _stats.Text = "Render error: " + ex.Message;
             return;
         }
+        UpdateNoteLabels();
         if (_fpsFrames == 0)
         {
             _stats.Text = _play != null ? $"{_fps:0} fps" :
                 Camera.IsOrtho ? $"zoom {Camera.OrthoHalfHeight * 2:0.#} m   grid {_ctx.GridSize} m   {_fps:0} fps"
                                : $"{_renderer.LastTriangles:N0} tris   {_renderer.LastDrawCalls} draws   {_fps:0} fps   fly {_flySpeed:0} m/s";
         }
+    }
+
+    /// <summary>
+    /// Text labels for notes, drawn as WPF elements over the GL image (text in GL would need a font atlas).
+    /// Pooled so nothing is allocated per frame once the labels exist.
+    /// </summary>
+    private void UpdateNoteLabels()
+    {
+        int used = 0;
+        if (_play == null && Settings.ShowHelpers)
+        {
+            var size = DipSize;
+            foreach (var note in _ctx.Doc.Scene.AllNodes().OfType<NoteNode>())
+            {
+                if (!note.IsEffectivelyVisible) continue;
+                var pin = note.PinBounds();
+                var head = Vector3.Transform(new Vector3(0, pin.Max.Y, 0), note.WorldMatrix);
+                var sp = WorldToScreen(head);
+                if (sp == null || sp.Value.X < -200 || sp.Value.Y < -50 || sp.Value.X > size.X + 50 || sp.Value.Y > size.Y + 50) continue;
+                if (!Camera.IsOrtho && Vector3.Distance(Camera.Position, head) > 150) continue;
+                if (used == _labelPool.Count)
+                {
+                    var b = new Border
+                    {
+                        CornerRadius = new CornerRadius(3), Padding = new Thickness(5, 1, 5, 2), MaxWidth = 260,
+                        Child = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, MaxHeight = 64, TextTrimming = TextTrimming.CharacterEllipsis },
+                    };
+                    _labelPool.Add(b);
+                    _labels.Children.Add(b);
+                }
+                var label = _labelPool[used++];
+                var c = note.KindColor;
+                bool selected = _ctx.Doc.Selection.Contains(note);
+                label.Background = new SolidColorBrush(Color.FromArgb((byte)(note.Done ? 110 : 200), 20, 22, 26));
+                label.BorderBrush = new SolidColorBrush(Color.FromRgb((byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255)));
+                label.BorderThickness = new Thickness(selected ? 2 : 1, 1, 1, 1);
+                var tb = (TextBlock)label.Child;
+                var first = note.Text.Split('\n', 2)[0].Trim();
+                var body = note.Kind == NoteKind.Placeholder && note.Wants.Length > 0 ? "▶ " + note.Wants + (first.Length > 0 ? " — " + first : "") : first.Length > 0 ? first : note.Name;
+                var text = (note.Author.Length > 0 ? note.Author + ": " : "") + body;
+                if (tb.Text != text) tb.Text = text;
+                tb.Foreground = note.Done ? Brushes.Gray : Brushes.White;
+                tb.TextDecorations = note.Done ? TextDecorations.Strikethrough : null;
+                label.Visibility = Visibility.Visible;
+                Canvas.SetLeft(label, sp.Value.X + 8);
+                Canvas.SetTop(label, sp.Value.Y - 10);
+            }
+        }
+        for (int i = used; i < _labelPool.Count; i++) _labelPool[i].Visibility = Visibility.Collapsed;
     }
 
     // =====================================================================================

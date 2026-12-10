@@ -18,6 +18,7 @@ namespace BWCK.Core.Model;
 [JsonDerivedType(typeof(EntityNode), "entity")]
 [JsonDerivedType(typeof(TerrainNode), "terrain")]
 [JsonDerivedType(typeof(PathNode), "path")]
+[JsonDerivedType(typeof(NoteNode), "note")]
 public abstract class SceneNode
 {
     [Browsable(false)]

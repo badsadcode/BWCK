@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using BWCK.Core.Blueprints;
 using BWCK.Core.Geometry;
 using BWCK.Core.Model;
 using BWCK.Core.Physics;
@@ -46,6 +47,10 @@ public partial class MainWindow : Window
     // Plain records, not WPF KeyBinding/KeyGesture: those reject single-key shortcuts like "H" or "B".
     private readonly List<(Key Key, ModifierKeys Modifiers, Action Action)> _bindings = new();
     private MenuItem _recentMenu = new() { Header = "Open _recent" };
+    private readonly MenuItem _watchBlueprints = new() { Header = "_Watch linked blueprints (rebuild on change)", IsCheckable = true, IsChecked = true };
+    /// <summary>Linked blueprint files (absolute) → last write time we built from.</summary>
+    private readonly Dictionary<string, DateTime> _blueprintStamps = new(StringComparer.OrdinalIgnoreCase);
+    private const string LinkedBlueprintsKey = "bwck.blueprints";
 
     private InspectorPanel _inspector = null!;
     private MaterialsPanel _materials = null!;
@@ -81,7 +86,11 @@ public partial class MainWindow : Window
 
         // Hot-reload of models/textures edited outside (Blender export, Krita save...).
         var reload = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-        reload.Tick += (_, _) => { if (_doc.Assets.RefreshChanged()) _ctx.Status("Reloaded changed assets"); };
+        reload.Tick += (_, _) =>
+        {
+            if (_doc.Assets.RefreshChanged()) _ctx.Status("Reloaded changed assets");
+            if (_watchBlueprints.IsChecked) CheckBlueprints();
+        };
         reload.Start();
 
         if (openPath != null && File.Exists(openPath)) OpenFile(openPath);
@@ -129,6 +138,7 @@ public partial class MainWindow : Window
         left.Items.Add(new TabItem { Header = "Outliner", Content = new OutlinerPanel(_ctx) });
         left.Items.Add(new TabItem { Header = "Assets", Content = _assets });
         left.Items.Add(new TabItem { Header = "Entities", Content = new EntityPalettePanel(_ctx) });
+        left.Items.Add(new TabItem { Header = "Notes", Content = new NotesPanel(_ctx) });
         main.Children.Add(left);
 
         main.Children.Add(Splitter(1));
@@ -269,6 +279,13 @@ public partial class MainWindow : Window
         file.Items.Add(Item("Export _to…", () => Export(true), "Ctrl+Shift+E"));
         file.Items.Add(new Separator());
         file.Items.Add(Item("Import _model…", ImportModelDialog));
+        file.Items.Add(new Separator());
+        file.Items.Add(Item("_Build from blueprint…", BuildBlueprintDialog));
+        file.Items.Add(Item("Rebuild linked blueprints", RebuildLinkedBlueprints, "Ctrl+B"));
+        file.Items.Add(_watchBlueprints);
+        file.Items.Add(Item("Unlink blueprints", UnlinkBlueprints));
+        file.Items.Add(Item("Copy AI _brief to clipboard", () => { Clipboard.SetText(MapDescriber.Describe(_doc.Scene, _doc.FilePath)); _ctx.Status("Map brief copied: paste it to your AI collaborator"); }));
+        file.Items.Add(new Separator());
         file.Items.Add(Item("Create project _entity definitions file", WriteEntityDefsFile));
         file.Items.Add(Item("Reload _project (entities, assets)", () => { _doc.ReloadProject(); _doc.Assets.Clear(); _doc.RaiseChanged(ChangeKind.All); _ctx.Status($"Project root: {_doc.Paths.Root}"); }));
         file.Items.Add(new Separator());
@@ -306,6 +323,8 @@ public partial class MainWindow : Window
         create.Items.Add(Item("_Light", () => _ctx.Tools.SetActive(_ctx.Tools.Light)));
         create.Items.Add(Item("_Entity", () => _ctx.Tools.SetActive(_ctx.Tools.Entity)));
         create.Items.Add(Item("_Path / road", () => _ctx.Tools.SetActive(_ctx.Tools.Path)));
+        create.Items.Add(Item("_Note", () => { _ctx.Tools.Note.Options.Kind = NoteKind.Note; _ctx.Tools.SetActive(_ctx.Tools.Note); }));
+        create.Items.Add(Item("Place_holder (\"put X here\")", () => { _ctx.Tools.Note.Options.Kind = NoteKind.Placeholder; _ctx.Tools.SetActive(_ctx.Tools.Note); }));
         create.Items.Add(Item("Empty _group", () => a.AddNode(new GroupNode { Name = "Group", Position = ViewCenterPoint() }, "Add group")));
         menu.Items.Add(create);
 
@@ -481,8 +500,13 @@ public partial class MainWindow : Window
             _ctx.Status(_ctx.Tools.Active.Hint);
         };
         _ctx.SettingsChanged += UpdateGridStatus;
+        _ctx.InspectorFocusRequested += () => _rightTop.SelectedIndex = 0;
         _doc.DirtyChanged += UpdateTitle;
-        _doc.Changed += k => { if (k.HasFlag(ChangeKind.Document)) UpdateTitle(); UpdateSelectionStatus(); };
+        _doc.Changed += k =>
+        {
+            if (k.HasFlag(ChangeKind.Document)) { UpdateTitle(); LoadBlueprintLinks(); }
+            UpdateSelectionStatus();
+        };
         _doc.Selection.Changed += () =>
         {
             UpdateSelectionStatus();
@@ -927,6 +951,98 @@ public partial class MainWindow : Window
             _doc.Selection.Set(placed);
             _ctx.Status(placed.Count == 1 ? $"Placed {placed[0].Name}" : $"Placed {placed.Count} models");
         }
+    }
+
+    // =====================================================================================
+    // Blueprints (high-level level descriptions written by hand or by an AI; see docs/BLUEPRINT.md)
+    // =====================================================================================
+
+    private List<string> LinkedBlueprints() =>
+        _doc.Scene.Properties.TryGetValue(LinkedBlueprintsKey, out var v)
+            ? v.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => _doc.Paths.Resolve(p)).ToList()
+            : new List<string>();
+
+    private void LoadBlueprintLinks()
+    {
+        _blueprintStamps.Clear();
+        foreach (var p in LinkedBlueprints())
+            _blueprintStamps[p] = File.Exists(p) ? File.GetLastWriteTimeUtc(p) : DateTime.MinValue;
+    }
+
+    private void BuildBlueprintDialog()
+    {
+        var dlg = new OpenFileDialog { Filter = "Blueprint (*.json)|*.json|All files|*.*", InitialDirectory = _doc.FilePath != null ? Path.GetDirectoryName(_doc.FilePath) : _doc.Paths.Root };
+        if (dlg.ShowDialog(this) != true) return;
+        if (BuildBlueprint(dlg.FileName, interactive: true))
+            _ctx.Status($"Built {Path.GetFileName(dlg.FileName)} — linked to this map{(_watchBlueprints.IsChecked ? " and watched: save the file to rebuild" : "")}");
+    }
+
+    private void RebuildLinkedBlueprints()
+    {
+        var list = LinkedBlueprints();
+        if (list.Count == 0) throw new UserMessageException("No linked blueprints (File ▸ Build from blueprint…)");
+        int ok = list.Count(p => BuildBlueprint(p, interactive: true));
+        _ctx.Status($"Rebuilt {ok}/{list.Count} blueprint(s)");
+    }
+
+    private void UnlinkBlueprints()
+    {
+        if (!_doc.Scene.Properties.ContainsKey(LinkedBlueprintsKey)) return;
+        _doc.Execute("Unlink blueprints", tx => { tx.ModifySceneSettings(); _doc.Scene.Properties.Remove(LinkedBlueprintsKey); }, ChangeKind.Settings);
+        _blueprintStamps.Clear();
+        _ctx.Status("Blueprints unlinked; the built geometry stays and is now plain map content");
+    }
+
+    private void CheckBlueprints()
+    {
+        foreach (var (path, stamp) in _blueprintStamps.ToList())
+        {
+            if (!File.Exists(path)) continue;
+            var now = File.GetLastWriteTimeUtc(path);
+            if (now == stamp) continue;
+            if (_ctx.Tools.Active.IsBusy) return; // don't rebuild under a drag
+            BuildBlueprint(path, interactive: false);
+        }
+    }
+
+    /// <summary>Builds (or rebuilds) a blueprint as one undo step and links it to the map.</summary>
+    private bool BuildBlueprint(string path, bool interactive)
+    {
+        string json;
+        try { json = File.ReadAllText(path); }
+        catch (IOException) { return false; } // still being written; the next timer tick retries
+        _blueprintStamps[path] = File.GetLastWriteTimeUtc(path);
+        var scene = _doc.Scene;
+        BlueprintBuilder.Result? result = null;
+        try
+        {
+            _doc.Execute($"Build blueprint {Path.GetFileName(path)}", tx =>
+            {
+                tx.ModifySceneSettings();
+                result = BlueprintBuilder.Build(scene, json);
+                var old = BlueprintBuilder.FindBuilt(scene, result.Id);
+                SceneNode parent = old?.Parent ?? scene.Root;
+                int index = old != null ? parent.Children.IndexOf(old) : -1;
+                if (old != null) tx.Remove(old);
+                tx.Add(result.Group, parent, index);
+                var stored = _doc.Paths.MakeRelative(path);
+                var links = scene.Properties.TryGetValue(LinkedBlueprintsKey, out var v) ? v.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList() : new List<string>();
+                if (!links.Contains(stored, StringComparer.OrdinalIgnoreCase)) { links.Add(stored); scene.Properties[LinkedBlueprintsKey] = string.Join(";", links); }
+            }, ChangeKind.Nodes | ChangeKind.Structure | ChangeKind.Settings);
+        }
+        catch (BlueprintException ex)
+        {
+            _ctx.Status($"Blueprint {Path.GetFileName(path)}: {ex.Message}");
+            if (interactive) MessageBox.Show(this, ex.Message, "Blueprint error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        if (result!.Warnings.Count > 0)
+        {
+            _ctx.Status($"Built {Path.GetFileName(path)} with {result.Warnings.Count} warning(s): {result.Warnings[0]}");
+            if (interactive) MessageBox.Show(this, string.Join("\n", result.Warnings.Take(20)), "Blueprint warnings", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        else if (!interactive) _ctx.Status($"Rebuilt {Path.GetFileName(path)} (changed on disk) · Ctrl+Z to undo");
+        return true;
     }
 
     // =====================================================================================

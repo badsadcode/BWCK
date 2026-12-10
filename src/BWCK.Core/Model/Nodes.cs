@@ -179,3 +179,63 @@ public sealed class PathNode : SceneNode
         return b.Expanded(MathF.Max(0.25f, RoadWidth * 0.5f));
     }
 }
+
+/// <summary>
+/// Note flavours. <see cref="Placeholder"/> is "put something here": its position, facing (rotation),
+/// area size, <see cref="NoteNode.Wants"/> and custom properties tell a collaborator exactly what to build.
+/// </summary>
+public enum NoteKind { Note, Todo, Question, Idea, Issue, Placeholder }
+
+/// <summary>
+/// A sticky note in the level: a message between level designers (human or AI). A point note when
+/// <see cref="Size"/> is zero, otherwise an area (box centered on the node). Editor-only: never exported
+/// to the game, but always listed first in the map's AI brief (.brief.md).
+/// </summary>
+public sealed class NoteNode : SceneNode
+{
+    public NoteNode() { Name = "Note"; }
+
+    [Category("Note"), Multiline, Description("What should happen here. Read by humans and by AI collaborators.")]
+    public string Text { get; set; } = "";
+
+    [Category("Note")]
+    public NoteKind Kind { get; set; } = NoteKind.Note;
+
+    [Category("Note"), DisplayName("Wants here"), Description("For placeholders: what should be placed, e.g. \"enemy: sniper\", \"ladder\", \"health pack\". Facing = the node's rotation (arrow).")]
+    public string Wants { get; set; } = "";
+
+    [Category("Note"), Description("Who wrote it (e.g. Tom, Sage, Noor).")]
+    public string Author { get; set; } = "";
+
+    [Category("Note"), Description("Resolved notes are drawn faded and listed separately.")]
+    public bool Done { get; set; }
+
+    [Category("Note"), DisplayName("Area size (m)"), Description("0 0 0 = point note. Otherwise the note covers a box of this size.")]
+    public Vector3 Size { get; set; }
+
+    [JsonIgnore, Browsable(false)]
+    public bool IsArea => Size.X > 0.01f || Size.Y > 0.01f || Size.Z > 0.01f;
+
+    [JsonIgnore, Browsable(false)]
+    public override string TypeLabel => (Kind == NoteKind.Placeholder && Wants.Length > 0 ? "wants " + Wants : Kind.ToString().ToLowerInvariant()) + (Done ? " ✓" : "");
+
+    [JsonIgnore, Browsable(false)]
+    public ColorRgb KindColor => Kind switch
+    {
+        NoteKind.Todo => ColorRgb.Parse("#ffb020"),
+        NoteKind.Question => ColorRgb.Parse("#40b0ff"),
+        NoteKind.Idea => ColorRgb.Parse("#b070ff"),
+        NoteKind.Issue => ColorRgb.Parse("#ff4040"),
+        NoteKind.Placeholder => ColorRgb.Parse("#40e0a0"),
+        _ => ColorRgb.Parse("#ffe060"),
+    };
+
+    public override Bounds LocalBounds() => IsArea ? new Bounds(-Size * 0.5f, Size * 0.5f) : PinBounds();
+
+    /// <summary>The clickable "pin" (local space): at the origin for point notes, on top of the box for areas.</summary>
+    public Bounds PinBounds()
+    {
+        var baseY = IsArea ? Size.Y * 0.5f : 0f;
+        return new Bounds(new Vector3(-0.2f, baseY, -0.2f), new Vector3(0.2f, baseY + 1.2f, 0.2f));
+    }
+}

@@ -179,6 +179,7 @@ public sealed class OutlinerPanel : DockPanel
         TerrainNode => "▲",
         PathNode => "〰",
         GroupNode => "▣",
+        NoteNode note => note.Kind == NoteKind.Placeholder ? "⌖" : "✎",
         _ => "?",
     };
 
@@ -191,6 +192,7 @@ public sealed class OutlinerPanel : DockPanel
         EntityNode => Color.FromRgb(90, 220, 140),
         TerrainNode => Color.FromRgb(140, 190, 90),
         PathNode => Color.FromRgb(220, 140, 220),
+        NoteNode note => Color.FromRgb((byte)(note.KindColor.R * 255), (byte)(note.KindColor.G * 255), (byte)(note.KindColor.B * 255)),
         _ => Color.FromRgb(200, 200, 200),
     });
 

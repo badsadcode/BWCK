@@ -26,7 +26,7 @@ Every node has:
 
 | Field | Meaning |
 |---|---|
-| `$type` | `group`, `brush`, `model`, `light`, `entity`, `terrain`, `path` (must be the first property) |
+| `$type` | `group`, `brush`, `model`, `light`, `entity`, `terrain`, `path`, `note` (must be the first property) |
 | `id` | GUID, stable across saves (used by undo and exported for game-side references) |
 | `name`, `tags` | display name; comma-separated tags (exported, become Godot groups) |
 | `visible`, `locked` | editor state; hidden nodes are **not** exported |
@@ -51,6 +51,9 @@ Type-specific fields:
   terrain's center.
 * **path** — `points` (local positions), `closed`, `purpose` (`road`, `waypoints`, free text), `roadWidth`
   (0 = no mesh), `roadMaterial`.
+* **note** — editor-only, never exported. `text`, `kind` (`Note`, `Todo`, `Question`, `Idea`, `Issue`,
+  `Placeholder`), `wants` (what belongs here, e.g. `enemy: sniper`), `author`, `done`, `size` (zero = point note,
+  otherwise an area box centered on the node). The node's yaw is the facing direction. See docs/AI_WORKFLOW.md.
 
 Loading tolerates unknown fields, so newer files open in older editors with the unknown bits dropped.
 

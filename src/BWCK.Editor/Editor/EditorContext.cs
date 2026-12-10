@@ -45,6 +45,9 @@ public sealed class EditorContext
     public event Action? ToolChanged;
     /// <summary>Raised when something only visual changed (hover, tool preview) and viewports should redraw.</summary>
     public event Action? RedrawRequested;
+    /// <summary>Asks the shell to show the inspector (e.g. right after placing a note, so you can type).</summary>
+    public event Action? InspectorFocusRequested;
+    public void RequestInspectorFocus() => InspectorFocusRequested?.Invoke();
 
     public EditorContext(EditorDocument doc)
     {

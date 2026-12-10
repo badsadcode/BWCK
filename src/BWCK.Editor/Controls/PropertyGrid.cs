@@ -142,7 +142,7 @@ public class PropertyGrid : UserControl
             if (p.GetCustomAttribute<MaterialNameAttribute>() != null) editor = ChoiceEditor(() => MaterialNames?.Invoke() ?? Array.Empty<string>(), Get, v => Set(v, false));
             else if (p.GetCustomAttribute<EntityClassAttribute>() != null) editor = ChoiceEditor(() => EntityClasses?.Invoke() ?? Array.Empty<string>(), Get, v => Set(v, false));
             else if (p.GetCustomAttribute<AssetPathAttribute>() is { } ap) editor = AssetEditor(ap.Filter, Get, v => Set(v, false));
-            else editor = TextEditor(Get, v => Set(v, false));
+            else editor = TextEditor(Get, v => Set(v, false), p.GetCustomAttribute<MultilineAttribute>() != null);
         }
         else editor = NumberEditor(t, Get, (v, m) => Set(v, m), range);
 
@@ -200,14 +200,20 @@ public class PropertyGrid : UserControl
         return combo;
     }
 
-    public FrameworkElement TextEditor(Func<object?> get, Action<string> set)
+    public FrameworkElement TextEditor(Func<object?> get, Action<string> set, bool multiline = false)
     {
-        var tb = new TextBox();
+        var tb = multiline
+            ? new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, ToolTip = "Enter = new line · Ctrl+Enter or click away to apply" }
+            : new TextBox();
         void Refresh() { if (!tb.IsKeyboardFocused) { var v = get(); tb.Text = v is Mixed ? "" : v as string ?? ""; } }
         Refresh();
         _refreshers.Add(Refresh);
         void Commit() { var v = get(); if (v is Mixed && tb.Text == "") return; if (!Equals(v, tb.Text)) set(tb.Text); }
-        tb.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } else if (e.Key == Key.Escape) { tb.Text = get() as string ?? ""; } };
+        tb.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && (!multiline || Keyboard.Modifiers.HasFlag(ModifierKeys.Control))) { Commit(); e.Handled = true; }
+            else if (e.Key == Key.Escape) { tb.Text = get() as string ?? ""; }
+        };
         tb.LostKeyboardFocus += (_, _) => Commit();
         return tb;
     }

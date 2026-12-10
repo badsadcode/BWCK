@@ -86,6 +86,11 @@ public sealed class EditorDocument
     public void Save(string path)
     {
         SceneSerializer.Save(Scene, path);
+        if (Scene.Export.WriteBrief)
+        {
+            try { File.WriteAllText(Path.ChangeExtension(path, ".brief.md"), BWCK.Core.Blueprints.MapDescriber.Describe(Scene, path)); }
+            catch (Exception ex) { LastWarning = $"Couldn't write the brief: {ex.Message}"; }
+        }
         bool pathChanged = FilePath != path;
         FilePath = path;
         _savedVersion = Undo.Version;

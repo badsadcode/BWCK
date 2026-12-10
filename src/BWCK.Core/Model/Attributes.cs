@@ -24,3 +24,7 @@ public sealed class MaterialNameAttribute : Attribute { }
 /// <summary>Inspector hint: the string is an entity class name.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class EntityClassAttribute : Attribute { }
+
+/// <summary>String property edited in a multi-line text box.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class MultilineAttribute : Attribute { }

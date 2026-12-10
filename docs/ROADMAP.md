@@ -11,6 +11,9 @@ Rough priority order. Bad ideas welcome.
 - [ ] Prefabs: save a selection as a reusable `.bwprefab`, instance it, propagate edits
 - [ ] Multiple selection gizmo pivot options (center / primary / world origin)
 
+- [ ] Blueprints: diagonal corridors, `door`/`ladder` item types mapped to entity classes, export a selection back to blueprint JSON
+- [ ] Notes: jump-to-note list in the brief with screenshots per note
+
 ## Later
 - [ ] Layers (visibility/lock sets) and a "current layer" for new objects
 - [ ] Measure tool and level metrics overlay (jump height, player capsule, door width)

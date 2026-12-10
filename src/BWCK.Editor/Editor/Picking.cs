@@ -67,6 +67,8 @@ public static class Picking
                 }
                 return best;
             }
+            case NoteNode note when includeHelpers:
+                return BoxHit(node, ray, local, world, note.PinBounds().Expanded(0.1f));
             case LightNode or EntityNode when includeHelpers:
                 return BoxHit(node, ray, local, world, node.LocalBounds().Expanded(node is LightNode ? 0.1f : 0f));
         }

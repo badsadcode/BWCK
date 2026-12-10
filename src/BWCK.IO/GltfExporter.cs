@@ -112,6 +112,9 @@ public sealed class GltfExporter
 
         switch (n)
         {
+            case NoteNode:
+                return; // editor-only collaboration markers never reach the game
+
             case GroupNode:
                 created = Make(safe);
                 created.Extras = Extras(BaseInfo(n, "group"));

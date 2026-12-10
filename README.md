@@ -20,6 +20,7 @@ extras schema, so any engine can read them. A **Godot 4 addon** turns those extr
 | **Lighting & environment** | Point / spot / directional lights; sky (gradient, solid, panorama), sun with shadows, ambient, fog, exposure — previewed live and exported |
 | **Editing QoL** | 4 viewports (3D + top/front/side) with maximize; gizmos (move/rotate/scale); grid snapping (Ctrl inverts); full undo/redo; outliner with drag re-parenting, hide/lock; inspector that edits multiple objects; drag-to-scrub numbers and math in number fields (`2*1.5`); copy/paste between maps; drop to floor; recent files |
 | **Preview** | **Walk** (FPS controller with stairs), **Fly** and **Drive** (simple car) right in the viewport — F5 / F6 / F7 |
+| **AI collaboration** | Notes & placeholders you drop in the level ("wants: enemy", "ladder", questions, todos); a Markdown **brief** written on every save for an AI to read; **blueprints** (`*.blueprint.json`: rooms, doors, corridors, stairs, entities…) that build and live-rebuild the level — see [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) |
 | **Export** | `.glb` with Godot collision suffixes (`-col`, `-colonly`, `-convcol`), merged world brushes, node extras, scene environment, optional `.entities.json` sidecar for engines that ignore extras; also a CLI (`bwck-cli export`) for build scripts |
 
 ## Requirements
@@ -64,6 +65,9 @@ dotnet run --project tools/BWCK.Cli -- export path/to/level.bwmap
 8. **Export**: **Ctrl+E** writes a `.glb` (path remembered in the map's Export settings).
 
 Press **F1** in the editor for the full list of shortcuts.
+
+Working with an AI on the level? Drop notes with **O**, build from a blueprint with `File ▸ Build from blueprint…`
+(try `examples/outpost.blueprint.json`), and read [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md).
 
 ### Navigation
 

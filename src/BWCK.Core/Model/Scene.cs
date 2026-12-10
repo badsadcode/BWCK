@@ -91,6 +91,9 @@ public sealed class ExportSettings
 
     [Category("Export"), DisplayName("Write JSON sidecar"), Description("Also write <name>.entities.json with every entity/light/path for engines that don't read glTF extras.")]
     public bool WriteJsonSidecar { get; set; } = true;
+
+    [Category("Collaboration"), DisplayName("Write AI brief on save"), Description("Write <map>.brief.md next to the map on every save: a readable summary (notes first) for AI collaborators.")]
+    public bool WriteBrief { get; set; } = true;
 }
 
 /// <summary>The whole map document.</summary>

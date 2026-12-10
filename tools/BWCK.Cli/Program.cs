@@ -1,3 +1,4 @@
+using BWCK.Core.Blueprints;
 using BWCK.Core.Meshing;
 using BWCK.Core.Model;
 using BWCK.Core.Samples;
@@ -8,6 +9,8 @@ using BWCK.IO;
 //   bwck-cli export <map.bwmap> [out.glb]   export like File > Export (uses the map's export settings)
 //   bwck-cli demo <out.bwmap>               write the demo map
 //   bwck-cli info <map.bwmap>               print a summary
+//   bwck-cli describe <map.bwmap> [out.md]  AI-readable brief (notes, layout, entities...)
+//   bwck-cli build <blueprint.json> <map.bwmap>  build a blueprint into a map (creates it or replaces the blueprint's group)
 
 if (args.Length == 0 || args[0] is "-h" or "--help")
 {
@@ -15,6 +18,10 @@ if (args.Length == 0 || args[0] is "-h" or "--help")
         bwck-cli export <map.bwmap> [out.glb]   Export a map to glTF (+ .entities.json sidecar)
         bwck-cli demo <out.bwmap>               Write the demo map
         bwck-cli info <map.bwmap>               Print a summary of a map
+        bwck-cli describe <map.bwmap> [out.md]  Write an AI-readable brief (stdout if no out)
+        bwck-cli build <blueprint.json> <map.bwmap>
+                                                Build a blueprint into a map: creates the map, or replaces
+                                                only the group a previous build made (hand edits elsewhere stay)
         """);
     return 0;
 }
@@ -65,12 +72,40 @@ try
                 Console.WriteLine($"  {g.Key,-12} {g.Count()}");
             return 0;
         }
+        case "describe":
+        {
+            if (args.Length < 2) throw new ArgumentException("describe needs a map path");
+            var mapPath = Path.GetFullPath(args[1]);
+            var md = MapDescriber.Describe(SceneSerializer.Load(mapPath), mapPath);
+            if (args.Length > 2) { File.WriteAllText(args[2], md); Console.WriteLine($"Wrote {args[2]}"); }
+            else Console.Write(md);
+            return 0;
+        }
+        case "build":
+        {
+            if (args.Length < 3) throw new ArgumentException("build needs a blueprint and a map path");
+            var mapPath = Path.GetFullPath(args[2]);
+            var scene = File.Exists(mapPath) ? SceneSerializer.Load(mapPath) : NewMap();
+            var (group, warnings) = BlueprintBuilder.Apply(scene, File.ReadAllText(args[1]));
+            foreach (var w in warnings) Console.Error.WriteLine($"warning: {w}");
+            SceneSerializer.Save(scene, mapPath);
+            File.WriteAllText(Path.ChangeExtension(mapPath, ".brief.md"), MapDescriber.Describe(scene, mapPath));
+            Console.WriteLine($"Built '{group.Name}' ({group.SelfAndDescendants().Count() - 1} objects) into {mapPath}");
+            return 0;
+        }
         default:
             throw new ArgumentException($"unknown command '{args[0]}'");
     }
 }
 catch (Exception ex)
 {
+    // (BlueprintException messages already say which item is wrong.)
     Console.Error.WriteLine($"error: {ex.Message}");
     return 1;
+}
+
+static Scene NewMap()
+{
+    var s = new Scene { Name = "Untitled" };
+    return s;
 }

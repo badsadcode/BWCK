@@ -23,3 +23,11 @@ Studio motto #001: *"Code shall remain understandable to whichever AI inherits t
 - System.Numerics row-vector matrices; uploaded to GL with transpose=false.
 - Tool settings are plain classes shown by the reflection `PropertyGrid` — use `[Category]`, `[DisplayName]`,
   `[Description]`, `[Range]`, `[MaterialName]`, `[EntityClass]`, `[AssetPath]`.
+
+## Working on a level with Tom
+- Read `docs/AI_WORKFLOW.md`. Short version: Tom's notes/placeholders come to you in `<map>.brief.md`
+  (or `bwck-cli describe map.bwmap`); you answer with a `*.blueprint.json` (format: `docs/BLUEPRINT.md`) and
+  `bwck-cli build bp.json map.bwmap`; look at the result with `RenderSmokeTest -- out map.bwmap`.
+- Blueprint code: `BWCK.Core/Blueprints` (`BlueprintBuilder`, `MapDescriber`). New item types go in
+  `BuildItem`'s switch, the table in docs/BLUEPRINT.md and a test in `BlueprintTests`.
+- `NoteNode` is editor-only: the exporter skips it, and `MapDescriber` lists notes first.
