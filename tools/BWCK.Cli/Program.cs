@@ -11,6 +11,7 @@ using BWCK.IO;
 //   bwck-cli info <map.bwmap>               print a summary
 //   bwck-cli describe <map.bwmap> [out.md]  AI-readable brief (notes, layout, entities...)
 //   bwck-cli build <blueprint.json> <map.bwmap>  build a blueprint into a map (creates it or replaces the blueprint's group)
+//   bwck-cli diff <old.bwmap> <new.bwmap>   what changed between two versions, in plain words
 
 if (args.Length == 0 || args[0] is "-h" or "--help")
 {
@@ -22,6 +23,7 @@ if (args.Length == 0 || args[0] is "-h" or "--help")
         bwck-cli build <blueprint.json> <map.bwmap>
                                                 Build a blueprint into a map: creates the map, or replaces
                                                 only the group a previous build made (hand edits elsewhere stay)
+        bwck-cli diff <old.bwmap> <new.bwmap>   List what changed between two versions of a map
         """);
     return 0;
 }
@@ -70,6 +72,13 @@ try
             Console.WriteLine($"{scene.Name}: {scene.AllNodes().Count()} nodes, {scene.Materials.Count} materials");
             foreach (var g in scene.AllNodes().GroupBy(n => n.GetType().Name).OrderBy(g => g.Key))
                 Console.WriteLine($"  {g.Key,-12} {g.Count()}");
+            return 0;
+        }
+        case "diff":
+        {
+            if (args.Length < 3) throw new ArgumentException("diff needs two map paths: old and new");
+            var changes = MapDiff.Compare(SceneSerializer.Load(Path.GetFullPath(args[1])), SceneSerializer.Load(Path.GetFullPath(args[2])));
+            Console.WriteLine(MapDiff.Format(changes));
             return 0;
         }
         case "describe":

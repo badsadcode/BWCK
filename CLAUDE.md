@@ -32,6 +32,8 @@ Studio motto #001: *"Code shall remain understandable to whichever AI inherits t
 - Read `docs/AI_WORKFLOW.md`. Short version: Tom's notes/placeholders come to you in `<map>.brief.md`
   (or `bwck-cli describe map.bwmap`); you answer with a `*.blueprint.json` (format: `docs/BLUEPRINT.md`) and
   `bwck-cli build bp.json map.bwmap`; look at the result with `RenderSmokeTest -- out map.bwmap`.
-- Blueprint code: `BWCK.Core/Blueprints` (`BlueprintBuilder`, `MapDescriber`). New item types go in
+- Tom sends a tweaked map back? `bwck-cli diff old.bwmap new.bwmap` lists his changes (`Blueprints/MapDiff.cs`,
+  tests in `MapDiffTests`). Don't regenerate a part he has tweaked: add new blueprint groups instead.
+- Blueprint code: `BWCK.Core/Blueprints` (`BlueprintBuilder`, `MapDescriber`, `MapDiff`). New item types go in
   `BuildItem`'s switch, the table in docs/BLUEPRINT.md and a test in `BlueprintTests`.
 - `NoteNode` is editor-only: the exporter skips it, and `MapDescriber` lists notes first.

@@ -13,6 +13,8 @@ Rough priority order. Bad ideas welcome.
 
 - [ ] Blueprints: diagonal corridors, `door`/`ladder` item types mapped to entity classes, export a selection back to blueprint JSON
 - [ ] Notes: jump-to-note list in the brief with screenshots per note
+- [x] `bwck-cli diff`: what changed between two versions of a map, in plain words (the Sage blocks out → Tom tweaks loop)
+- [ ] Level generator: NoorLevel (from the BadLevel repo) as File ▸ Generate level…, output as one editable group
 
 ## Later
 - [ ] Layers (visibility/lock sets) and a "current layer" for new objects

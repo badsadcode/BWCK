@@ -21,7 +21,7 @@ extras schema, so any engine can read them. A **Godot 4 addon** turns those extr
 | **Editing QoL** | 4 viewports (3D + top/front/side) with maximize; gizmos (move/rotate/scale); grid snapping (Ctrl inverts); full undo/redo; outliner with drag re-parenting, hide/lock; inspector that edits multiple objects; drag-to-scrub numbers and math in number fields (`2*1.5`); copy/paste between maps; drop to floor; recent files |
 | **Preview** | **Walk** (FPS controller with stairs), **Fly** and **Drive** (simple car) right in the viewport — F5 / F6 / F7 |
 | **AI collaboration** | Notes & placeholders you drop in the level ("wants: enemy", "ladder", questions, todos); a Markdown **brief** written on every save for an AI to read; **blueprints** (`*.blueprint.json`: rooms, doors, corridors, stairs, entities…) that build and live-rebuild the level — see [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) |
-| **Export** | `.glb` with Godot collision suffixes (`-col`, `-colonly`, `-convcol`), merged world brushes, node extras, scene environment, optional `.entities.json` sidecar for engines that ignore extras; also a CLI (`bwck-cli export`) for build scripts |
+| **Export** | `.glb` with Godot collision suffixes (`-col`, `-colonly`, `-convcol`), merged world brushes, node extras, scene environment, optional `.entities.json` sidecar for engines that ignore extras; also a CLI (`bwck-cli export`) for build scripts, and `bwck-cli diff` to list what changed between two versions of a map |
 
 Icons by **Sparky** (`art/icons`).
 
