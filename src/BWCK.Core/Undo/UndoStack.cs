@@ -32,6 +32,9 @@ public sealed class Change
     public Change(string name) { Name = name; }
 
     public bool IsEmpty => Records.Count == 0 && SceneBefore == null;
+
+    /// <summary>How many version steps this change represents (more than one after merging).</summary>
+    internal int VersionSpan { get; set; } = 1;
 }
 
 public sealed class UndoStack
@@ -50,14 +53,40 @@ public sealed class UndoStack
     /// <summary>Number of committed steps since the last save marker (for the "unsaved" asterisk).</summary>
     public int Version { get; private set; }
 
-    public void Push(Change change)
+    /// <summary>
+    /// Pushes a change. With <paramref name="mergeWithPrevious"/>, a change that touches exactly the same nodes
+    /// as the previous one (and has the same name) is folded into it — used for slider scrubbing and typing.
+    /// </summary>
+    public void Push(Change change, bool mergeWithPrevious = false)
     {
         if (change.IsEmpty) return;
+        if (mergeWithPrevious && _undo.Count > 0 && _redo.Count == 0 && TryMerge(_undo[^1], change))
+        {
+            _undo[^1].VersionSpan++;
+            Version++;
+            Changed?.Invoke();
+            return;
+        }
         _undo.Add(change);
         if (_undo.Count > Limit) _undo.RemoveAt(0);
         _redo.Clear();
         Version++;
         Changed?.Invoke();
+    }
+
+    private static bool TryMerge(Change prev, Change next)
+    {
+        if (prev.Name != next.Name || prev.Records.Count != next.Records.Count) return false;
+        if ((prev.SceneBefore == null) != (next.SceneBefore == null)) return false;
+        for (int i = 0; i < prev.Records.Count; i++)
+        {
+            var a = prev.Records[i]; var b = next.Records[i];
+            if (a.Id != b.Id || a.Before == null || a.After == null || b.Before == null || b.After == null) return false;
+            if (a.ParentId != b.ParentId || a.Index != b.Index) return false;
+        }
+        for (int i = 0; i < prev.Records.Count; i++) prev.Records[i].After = next.Records[i].After;
+        if (next.SceneAfter != null) prev.SceneAfter = next.SceneAfter;
+        return true;
     }
 
     public void Clear()
@@ -75,7 +104,7 @@ public sealed class UndoStack
         _undo.RemoveAt(_undo.Count - 1);
         var affected = Apply(scene, c, undo: true);
         _redo.Add(c);
-        Version--;
+        Version -= c.VersionSpan;
         Changed?.Invoke();
         return affected;
     }
@@ -87,7 +116,7 @@ public sealed class UndoStack
         _redo.RemoveAt(_redo.Count - 1);
         var affected = Apply(scene, c, undo: false);
         _undo.Add(c);
-        Version++;
+        Version += c.VersionSpan;
         Changed?.Invoke();
         return affected;
     }

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- OpenGL 3.3 viewport renderer. Knows nothing about WPF, so it can be tested headless
+       (tools/RenderSmokeTest) and reused by a future cross-platform UI. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>BWCK.Rendering</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTK.Graphics" Version="4.9.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BWCK.Core\BWCK.Core.csproj" />
+  </ItemGroup>
+</Project>

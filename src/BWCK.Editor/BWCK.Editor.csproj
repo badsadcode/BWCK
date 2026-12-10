@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The WPF editor application (Windows). Builds on Linux too thanks to EnableWindowsTargeting,
+       but only runs on Windows (D3D/GL interop via GLWpfControl). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>BWCK.Editor</RootNamespace>
+    <AssemblyName>BWCK</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTK.GLWpfControl" Version="4.3.6" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BWCK.Core\BWCK.Core.csproj" />
+    <ProjectReference Include="..\BWCK.IO\BWCK.IO.csproj" />
+    <ProjectReference Include="..\BWCK.Rendering\BWCK.Rendering.csproj" />
+  </ItemGroup>
+</Project>
