@@ -114,11 +114,17 @@ public sealed class ViewportHost : UserControl
 
         Loaded += (_, _) =>
         {
+            // We drive the frame loop ourselves. GLWpfControl 4.3.x only hooks CompositionTarget.Rendering from an
+            // IsVisibleChanged handler registered inside Start(); started from Loaded the control is already
+            // visible, that event never fires, and the viewport would only repaint on resize.
+            CompositionTarget.Rendering -= OnCompositionRendering;
+            CompositionTarget.Rendering += OnCompositionRendering;
             if (_renderer != null) return;
             _gl.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3, RenderContinuously = true });
             _renderer = new SceneRenderer(_ctx.Doc.Assets);
             _gl.Render += OnRender;
         };
+        Unloaded += (_, _) => CompositionTarget.Rendering -= OnCompositionRendering;
 
         _gl.MouseDown += OnMouseDown;
         _gl.MouseMove += OnMouseMove;
@@ -179,6 +185,13 @@ public sealed class ViewportHost : UserControl
     // =====================================================================================
     // Frame
     // =====================================================================================
+
+    /// <summary>Once per WPF frame: ask the GL control to repaint (it calls <see cref="OnRender"/>). Skipped while
+    /// collapsed, e.g. when another viewport is maximized.</summary>
+    private void OnCompositionRendering(object? sender, EventArgs e)
+    {
+        if (_renderer != null && IsVisible) _gl.InvalidateVisual();
+    }
 
     private DateTime _lastFrame = DateTime.UtcNow;
     private double _fpsAccum; private int _fpsFrames; private double _fps;
