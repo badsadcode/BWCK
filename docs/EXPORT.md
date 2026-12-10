@@ -18,6 +18,9 @@ glTF was chosen because every engine and DCC tool reads it; everything BWCK-spec
 | Paths with a road width | road mesh, `-col` |
 | Models | with *Embed models* on: their meshes, suffixed by collision mode (`-col` trimesh, `-convcol` convex); off: an empty node that references the file |
 
+A brush with **custom properties** is never merged: it is exported as its own node so its properties reach the
+engine (Godot: `node.get_meta("bwck").properties`). Use this for per-brush game logic, e.g. `glow = 2.0`.
+
 Turn *Merge brushes* off to get one node per brush (handy for destructible bits). Turn *Godot collision
 suffixes* off for engines that don't use the naming convention (Unity, Unreal, custom).
 

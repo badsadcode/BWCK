@@ -64,7 +64,7 @@ public sealed class GltfExporter
 
         // World brushes (not owned by a brush entity) can be merged per role.
         var worldBrushes = _scene.AllNodes().OfType<BrushNode>()
-            .Where(b => b.IsEffectivelyVisible && b.Brush.IsValid && !HasEntityAncestor(b)).ToList();
+            .Where(b => b.IsEffectivelyVisible && b.Brush.IsValid && !HasEntityAncestor(b) && !KeepSeparate(b)).ToList();
 
         if (ex.MergeBrushes)
         {
@@ -77,6 +77,12 @@ public sealed class GltfExporter
             AddNodeRecursive(sb, top, null, Matrix4x4.Identity);
         return sb;
     }
+
+    /// <summary>
+    /// Brushes with custom properties are never merged into worldspawn: their properties (e.g. glow = 2) belong to
+    /// that one piece of geometry, so the engine needs it as its own node with its own extras.
+    /// </summary>
+    private static bool KeepSeparate(BrushNode b) => b.Properties.Count > 0;
 
     private static bool HasEntityAncestor(SceneNode n)
     {
@@ -124,7 +130,7 @@ public sealed class GltfExporter
             case BrushNode b:
             {
                 bool inEntity = HasEntityAncestor(b);
-                if (ex.MergeBrushes && !inEntity && b.Role != BrushRole.Trigger) return; // already in a merged mesh
+                if (ex.MergeBrushes && !inEntity && b.Role != BrushRole.Trigger && !KeepSeparate(b)) return; // already in a merged mesh
                 if (!b.Brush.IsValid) return;
                 string name = b.Role switch
                 {

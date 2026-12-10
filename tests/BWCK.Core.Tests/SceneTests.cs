@@ -129,6 +129,28 @@ public class SceneTests
     }
 
     [Fact]
+    public void Export_BrushWithPropertiesStaysSeparateWhenMerging()
+    {
+        var s = MakeScene();
+        Assert.True(s.Export.MergeBrushes);
+        var rod = new BrushNode { Name = "GlowRod", Brush = BrushPrimitives.Box(new Vector3d(0, 1.5, 3), new Vector3d(4, 2, 3.5), "dev_grid") };
+        rod.Properties["glow"] = "2.0";
+        rod.Properties["glow_color"] = "0078AA";
+        s.Root.AddChild(rod);
+        var dir = Directory.CreateTempSubdirectory("bwck");
+        var path = Path.Combine(dir.FullName, "rod.glb");
+        new GltfExporter(s, new ProjectPaths(dir.FullName), _ => null).Export(path);
+
+        var model = SharpGLTF.Schema2.ModelRoot.Load(path);
+        var node = model.LogicalNodes.Single(n => n.Name.StartsWith("GlowRod"));
+        Assert.NotNull(node.Mesh);
+        var props = (node.Extras as JsonObject)!["bwck"]!["properties"]!;
+        Assert.Equal("2.0", (string?)props["glow"]);
+        Assert.Equal("0078AA", (string?)props["glow_color"]);
+        Assert.Contains(model.LogicalNodes, n => n.Name.StartsWith("worldspawn")); // the rest still merges
+    }
+
+    [Fact]
     public void Obj_Import()
     {
         var dir = Directory.CreateTempSubdirectory("bwck");
