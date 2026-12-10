@@ -155,7 +155,10 @@ public sealed class MaterialsPanel : DockPanel
     private readonly EditorContext _ctx;
     private readonly ListBox _list = new() { BorderThickness = new Thickness(0) };
     private readonly PropertyGrid _grid = new();
+    private readonly Dictionary<string, Border> _swatches = new(StringComparer.OrdinalIgnoreCase);
     private bool _rebuilding;
+    private bool _selfEdit;
+    private string _signature = "";
 
     public MaterialsPanel(EditorContext ctx, Func<string, string?> browseAsset)
     {
@@ -196,8 +199,24 @@ public sealed class MaterialsPanel : DockPanel
             if (files == null) return;
             foreach (var f in files.Where(AssetTypes.IsTexture)) Create(f);
         };
-        _ctx.Doc.Changed += k => { if (k.HasFlag(ChangeKind.Settings) || k.HasFlag(ChangeKind.Document)) Dispatcher.BeginInvoke(Rebuild); };
+        _ctx.Doc.Changed += k =>
+        {
+            // Our own edits (scrubbing a value, dragging in the color popup) must not rebuild the UI under the mouse.
+            if (_selfEdit) { _grid.RefreshValues(); UpdateSwatches(); return; }
+            if (k.HasFlag(ChangeKind.Document) || (k.HasFlag(ChangeKind.Settings) && Signature() != _signature)) Dispatcher.BeginInvoke(Rebuild);
+        };
         Rebuild();
+    }
+
+    /// <summary>Cheap fingerprint of the material list, so unrelated settings edits don't rebuild the panel.</summary>
+    private string Signature() => string.Join("|", _ctx.Doc.Scene.Materials.Select(m => $"{m.Name}:{m.Color.ToHex()}:{m.TexturePath}:{m.Emission > 0}"))
+        + "#" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_ctx.Doc.Scene.Materials);
+
+    private void UpdateSwatches()
+    {
+        foreach (var m in _ctx.Doc.Scene.Materials)
+            if (_swatches.TryGetValue(m.Name, out var b)) b.Background = Swatch(m);
+        _signature = Signature();
     }
 
     private MaterialDef? Selected => (_list.SelectedItem as ListBoxItem)?.Tag is string name ? _ctx.Doc.Scene.FindMaterial(name) : null;
@@ -207,15 +226,19 @@ public sealed class MaterialsPanel : DockPanel
         _rebuilding = true;
         var current = _ctx.CurrentMaterial;
         _list.Items.Clear();
+        _swatches.Clear();
+        _signature = Signature();
         foreach (var m in _ctx.Doc.Scene.Materials)
         {
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
-            sp.Children.Add(new Border
+            var swatch = new Border
             {
                 Width = 26, Height = 18, Margin = new Thickness(0, 1, 6, 1), CornerRadius = new CornerRadius(2),
                 BorderBrush = Brushes.Black, BorderThickness = new Thickness(1),
                 Background = Swatch(m),
-            });
+            };
+            _swatches[m.Name] = swatch;
+            sp.Children.Add(swatch);
             sp.Children.Add(new TextBlock { Text = m.Name, VerticalAlignment = VerticalAlignment.Center });
             if (m.Emission > 0) sp.Children.Add(new TextBlock { Text = "  ✦", Foreground = Brushes.Gold, VerticalAlignment = VerticalAlignment.Center });
             var item = new ListBoxItem { Content = sp, Tag = m.Name };
@@ -265,6 +288,7 @@ public sealed class MaterialsPanel : DockPanel
         var m = Selected;
         if (m == null) return;
         var oldName = m.Name;
+        _selfEdit = prop != nameof(MaterialDef.Name);
         try
         {
             _ctx.Doc.Execute($"Material {prop}", tx =>
@@ -284,6 +308,7 @@ public sealed class MaterialsPanel : DockPanel
             }, ChangeKind.Settings | ChangeKind.Nodes, merge);
         }
         catch (UserMessageException ex) { _ctx.Status(ex.Message); Rebuild(); }
+        finally { _selfEdit = false; }
     }
 
     public void Create(string? texturePath)
