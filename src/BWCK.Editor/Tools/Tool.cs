@@ -78,10 +78,11 @@ public sealed class ToolBox
     public TerrainTool Terrain { get; }
     public PathTool Path { get; }
     public NoteTool Note { get; }
+    public VertexTool Vertex { get; }
 
     public Tool Active { get; private set; }
 
-    public IReadOnlyList<Tool> All => new Tool[] { Select, Brush, Surface, Clip, Entity, Light, Terrain, Path, Note };
+    public IReadOnlyList<Tool> All => new Tool[] { Select, Brush, Vertex, Surface, Clip, Entity, Light, Terrain, Path, Note };
 
     public ToolBox(EditorContext ctx)
     {
@@ -95,6 +96,7 @@ public sealed class ToolBox
         Terrain = new TerrainTool(ctx);
         Path = new PathTool(ctx);
         Note = new NoteTool(ctx);
+        Vertex = new VertexTool(ctx);
         Active = Select;
     }
 

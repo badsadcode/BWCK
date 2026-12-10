@@ -558,6 +558,8 @@ public partial class MainWindow : Window
         bool typing = focused is TextBox || focused is ComboBox { IsEditable: true } || (focused != null && FindParent<TextBox>(focused) != null);
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var mods = Keyboard.Modifiers;
+        // Alt is a drag modifier for tools (vertex tool: move vertically); don't let it open the menu mid-drag.
+        if (key is Key.LeftAlt or Key.RightAlt && _ctx.Tools.Active.IsBusy) { e.Handled = true; return; }
 
         // While typing, only let through shortcuts with Ctrl (save, undo is left to the TextBox itself).
         if (typing && (mods & ModifierKeys.Control) == 0) return;

@@ -4,7 +4,7 @@ Rough priority order. Bad ideas welcome.
 
 ## Next
 - [ ] First Windows test pass of the editor shell; fix whatever falls out
-- [ ] Vertex & edge editing for brushes (with convexity check)
+- [x] Vertex & edge editing for brushes (with convexity check)
 - [ ] Texture lock when moving/rotating brushes; face UV gizmo (fit, align to edge, justify)
 - [ ] Material thumbnails in the materials panel and asset browser previews for models
 - [ ] Terrain painting (splat layers exported as vertex colors / splat textures)

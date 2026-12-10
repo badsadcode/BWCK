@@ -13,7 +13,7 @@ extras schema, so any engine can read them. A **Godot 4 addon** turns those extr
 
 | Area | Features |
 |---|---|
-| **Geometry** | Convex brushes (box, cylinder, cone, wedge, sphere, stairs, arch), draw in 2D or on surfaces in 3D; CSG carve / hollow / merge (hull) / intersect; clip tool; face push/pull; per-face materials & UV (world-aligned, scale/offset/rotate); brush roles (solid, visual-only, collision-only, trigger, liquid) |
+| **Geometry** | Convex brushes (box, cylinder, cone, wedge, sphere, stairs, arch), draw in 2D or on surfaces in 3D; **vertex editing** (V: drag corners, edges, faces; box-select; delete corners); CSG carve / hollow / merge (hull) / intersect; clip tool; face push/pull; per-face materials & UV (world-aligned, scale/offset/rotate); brush roles (solid, visual-only, collision-only, trigger, liquid) |
 | **Props** | Drag & drop `.glb/.gltf/.obj` from Explorer or the asset browser (offers to copy files into the project); hot reload when the file changes on disk; tint, collision mode (none / convex / trimesh) |
 | **World** | Heightmap terrain with sculpt brushes (raise, lower, smooth, flatten, noise); paths/roads that generate road meshes or act as waypoints |
 | **Entities** | Point and brush entities from a project `bwck.entities.json` (typed properties: string, float, int, bool, color, choice, vector); free-form key/value properties on every object |
