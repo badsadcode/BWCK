@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -775,7 +776,7 @@ namespace BWCK.Generator
                 foreach (var sp in level.Spans[kv.Key])
                 {
                     var o = level.OwnerOf(kv.Key, sp) ?? "";
-                    if (o.StartsWith("corridor:")) profiled.Add(int.Parse(o.Substring(9)));
+                    if (o.StartsWith("corridor:")) profiled.Add(int.Parse(o.Substring(9), CultureInfo.InvariantCulture));
                 }
             foreach (var c in level.Corridors)
                 if (!profiled.Contains(c.Id) && c.Kind != "collapsed") errs.Add($"tube {c.Id}: no sloped ceiling");

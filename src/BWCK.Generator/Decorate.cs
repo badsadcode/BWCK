@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -102,7 +103,7 @@ namespace BWCK.Generator
                     {
                         case Cell c: yield return c; break;
                         case ValueTuple<int, int> t: yield return new Cell(t.Item1, t.Item2); break;
-                        case IList l when l.Count >= 2: yield return new Cell(Convert.ToInt32(l[0]), Convert.ToInt32(l[1])); break;
+                        case IList l when l.Count >= 2: yield return new Cell(Convert.ToInt32(l[0], CultureInfo.InvariantCulture), Convert.ToInt32(l[1], CultureInfo.InvariantCulture)); break;
                     }
                 }
         }

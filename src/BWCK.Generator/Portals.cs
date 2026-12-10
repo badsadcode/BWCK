@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -48,7 +49,7 @@ namespace BWCK.Generator
                         string owner = level.OwnerOf(n, sp) ?? "";
                         if (owner.StartsWith("corridor:") && sp.Floor == room.Floor)
                         {
-                            var key = (d, int.Parse(owner.Substring(9)));
+                            var key = (d, int.Parse(owner.Substring(9), CultureInfo.InvariantCulture));
                             if (!groups.TryGetValue(key, out var l)) { groups[key] = l = new List<Cell>(); keys.Add(key); }
                             l.Add(c);
                             spansOf[key] = sp;

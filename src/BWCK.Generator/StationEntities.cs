@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -508,7 +509,7 @@ namespace BWCK.Generator
             var st = x.State(room);
             const double W = 1.0, D = 0.2, H = 2.2;
             double z1 = room.Floor + H * s;
-            int face = x.Start.Props.TryGetValue("angle", out var a) ? Convert.ToInt32(a) : 0;
+            int face = x.Start.Props.TryGetValue("angle", out var a) ? Convert.ToInt32(a, CultureInfo.InvariantCulture) : 0;
             int behind = (int)Math.Round(((face + 180) % 360) / 90.0, MidpointRounding.AwayFromZero) % 4 * 90;
             foreach (int turn in new[] { 0, 90, 270, 180 })
             {

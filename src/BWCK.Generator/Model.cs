@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,7 +39,7 @@ namespace BWCK.Generator
     {
         public double X, Y, Z;
         public Vec3(double x, double y, double z) { X = x; Y = y; Z = z; }
-        public override string ToString() => $"({X:0.#},{Y:0.#},{Z:0.#})";
+        public override string ToString() => FormattableString.Invariant($"({X:0.#},{Y:0.#},{Z:0.#})");
     }
 
     /// <summary>Who owns a vertical slot of a column (a room, a corridor, a window...).</summary>

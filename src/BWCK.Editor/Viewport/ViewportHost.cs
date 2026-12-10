@@ -368,6 +368,10 @@ public sealed class ViewportHost : UserControl
         };
     }
 
+    /// <summary>Set when a viewport click happened with Alt held (orbit, vertex tool vertical move), so the
+    /// main window can swallow the Alt key-up that would otherwise put keyboard focus on the menu bar.</summary>
+    public static bool AltUsedWithMouse;
+
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
         Focus();
@@ -376,12 +380,14 @@ public sealed class ViewportHost : UserControl
         if (_play != null) return;
         _lastMouse = e.GetPosition(_gl);
         bool alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+        if (alt) AltUsedWithMouse = true;
 
         if (!Camera.IsOrtho)
         {
             if (e.ChangedButton == MouseButton.Right) BeginCam(CamAction.Fly);
             else if (e.ChangedButton == MouseButton.Middle) BeginCam(CamAction.Pan);
-            else if (e.ChangedButton == MouseButton.Left && alt && !_ctx.Tools.Active.IsBusy)
+            else if (e.ChangedButton == MouseButton.Left && alt && !_ctx.Tools.Active.IsBusy
+                     && !_ctx.Tools.Active.WantsAltClick(MakeMouse(e, MouseButton.Left, e.ClickCount)))
             {
                 var sb = _ctx.Doc.Selection.WorldBounds();
                 _orbitPivot = !sb.IsEmpty ? sb.Center : Camera.Position + Camera.Forward * 10;

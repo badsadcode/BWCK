@@ -61,6 +61,10 @@ public abstract class Tool
     public virtual void DrawOverlay(ViewportHost viewport, OverlayBatch overlay) { }
     public virtual Cursor? Cursor => null;
 
+    /// <summary>Alt+LMB in the 3D view orbits the camera. Return true to get that click as a normal
+    /// <see cref="MouseDown"/> instead (vertex tool: Alt+drag on a handle moves it vertically).</summary>
+    public virtual bool WantsAltClick(ViewportMouse e) => false;
+
     /// <summary>True while a drag is in progress (the camera must not steal input).</summary>
     public virtual bool IsBusy => false;
     /// <summary>Abort whatever is in progress (Esc).</summary>

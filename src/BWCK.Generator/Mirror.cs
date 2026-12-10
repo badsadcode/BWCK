@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -180,7 +181,7 @@ namespace BWCK.Generator
         {
             name = OwnerRe.Replace(name, m =>
             {
-                int k = int.Parse(m.Groups[2].Value);
+                int k = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
                 return $"{m.Groups[1].Value}:{k + (m.Groups[1].Value == "room" ? R : C)}";
             }, 1);
             if (name.StartsWith("window:")) name = "window:m" + name.Substring(7);
@@ -212,7 +213,7 @@ namespace BWCK.Generator
         static Dictionary<string, object> CopyMeta(Dictionary<string, object> meta) =>
             meta.ToDictionary(kv => kv.Key, kv => DeepCopy(kv.Value));
 
-        static int ToInt(object o) => Convert.ToInt32(o);
+        static int ToInt(object o) => Convert.ToInt32(o, CultureInfo.InvariantCulture);
 
         /// <summary>The level plus its mirror image across the seam between columns A-1 and A.</summary>
         public static Level DoMirror(Level level, int A)
@@ -290,8 +291,8 @@ namespace BWCK.Generator
                         if (pos is Vec3 v) nb["pos"] = Mpos(v);
                         else if (pos is IList pl && pl.Count > 0)
                         {
-                            var np = new List<double> { MX(Convert.ToDouble(pl[0])) };
-                            for (int i = 1; i < pl.Count; i++) np.Add(Convert.ToDouble(pl[i]));
+                            var np = new List<double> { MX(Convert.ToDouble(pl[0], CultureInfo.InvariantCulture)) };
+                            for (int i = 1; i < pl.Count; i++) np.Add(Convert.ToDouble(pl[i], CultureInfo.InvariantCulture));
                             nb["pos"] = np;
                         }
                     }

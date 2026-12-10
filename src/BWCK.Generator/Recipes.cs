@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -93,10 +94,10 @@ namespace BWCK.Generator
             if (d.TryGetValue("name", out var n) && n is string ns) r.Name = ns;
             if (d.TryGetValue("description", out var de) && de is string ds) r.Description = ds;
             foreach (var dial in Dials)
-                if (d.TryGetValue(dial, out var v) && v != null) r.Set(dial, Convert.ToDouble(v));
+                if (d.TryGetValue(dial, out var v) && v != null) r.Set(dial, Convert.ToDouble(v, CultureInfo.InvariantCulture));
             if (d.TryGetValue("dials", out var dl) && dl is IDictionary<string, object> dials)
                 foreach (var kv in dials)
-                    if (Array.IndexOf(Dials, kv.Key) >= 0) r.Set(kv.Key, Convert.ToDouble(kv.Value));
+                    if (Array.IndexOf(Dials, kv.Key) >= 0) r.Set(kv.Key, Convert.ToDouble(kv.Value, CultureInfo.InvariantCulture));
             if (d.TryGetValue("overrides", out var ov) && ov is IDictionary<string, object> ovs)
                 r.Overrides = new Dictionary<string, object>(ovs);
             return r;
@@ -294,9 +295,9 @@ namespace BWCK.Generator
                 return outp;
             }
             if (t == typeof((int, int, int, int)) && v is IList l && l.Count == 4)
-                return (Convert.ToInt32(l[0]), Convert.ToInt32(l[1]), Convert.ToInt32(l[2]), Convert.ToInt32(l[3]));
-            if (t == typeof(int) && v is string si) return int.Parse(si);
-            if (t == typeof(bool) && !(v is bool)) return Convert.ToDouble(v) != 0;
+                return (Convert.ToInt32(l[0], CultureInfo.InvariantCulture), Convert.ToInt32(l[1], CultureInfo.InvariantCulture), Convert.ToInt32(l[2], CultureInfo.InvariantCulture), Convert.ToInt32(l[3], CultureInfo.InvariantCulture));
+            if (t == typeof(int) && v is string si) return int.Parse(si, CultureInfo.InvariantCulture);
+            if (t == typeof(bool) && !(v is bool)) return Convert.ToDouble(v, CultureInfo.InvariantCulture) != 0;
             return Convert.ChangeType(v, t, System.Globalization.CultureInfo.InvariantCulture);
         }
 

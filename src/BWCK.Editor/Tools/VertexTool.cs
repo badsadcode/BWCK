@@ -25,7 +25,8 @@ public sealed class VertexToolSettings
 /// the corners they stand for and the brush is rebuilt as a convex hull (see <see cref="VertexEdit"/>).
 /// <list type="bullet">
 ///   <item>Click a handle to select it, Shift+click to add/remove, drag empty space to box-select corners.</item>
-///   <item>2D views move in the view plane. The 3D view moves horizontally; hold Alt to move vertically.</item>
+///   <item>2D views move in the view plane. The 3D view moves horizontally; hold Alt (before or during the
+///   drag) to move vertically. Switching mid-drag keeps the movement made so far on the other axes.</item>
 ///   <item>Delete removes the selected corners (cut a corner off a box). Clicking another brush switches to it.</item>
 /// </list>
 /// Selected corners are remembered as (brush, local position) pairs, so they survive rebuilds and undo as long
@@ -37,8 +38,11 @@ public sealed class VertexTool : Tool
 
     public override string Name => "Vertex";
     public override string Shortcut => "V";
-    public override string Hint => "Drag corners / edge / face handles · Shift+click adds · drag empty space to box-select · Alt (3D) moves vertically · Del removes corners";
+    public override string Hint => "Drag corners / edge / face handles · Shift+click adds · drag empty space to box-select · hold Alt (3D) to drag up/down · Del removes corners";
     public override Cursor? Cursor => Cursors.Cross;
+
+    // Alt+click on a handle is ours (vertical move); Alt+click anywhere else still orbits the camera.
+    public override bool WantsAltClick(ViewportMouse e) => HitHandle(e.Viewport, e.Position) != null;
 
     public VertexToolSettings Options { get; } = new();
     public override object? Settings => Options;
@@ -251,21 +255,27 @@ public sealed class VertexTool : Tool
             target = SnapTarget(p);
             target -= n * Vector3.Dot(target - _startWorld, n);
         }
-        else if (e.Alt)
-        {
-            // Vertical: plane through the handle containing the Y axis, facing the camera.
-            var n = cam.Forward with { Y = 0 };
-            if (n.LengthSquared() < 1e-6f) n = Vector3.UnitZ;
-            n = Vector3.Normalize(n);
-            var t = e.Ray.IntersectPlane(n, Vector3.Dot(n, _startWorld));
-            if (t == null) return;
-            target = _startWorld with { Y = SnapTarget(e.Ray.At(t.Value)).Y };
-        }
         else
         {
-            var t = e.Ray.IntersectPlane(Vector3.UnitY, _startWorld.Y);
-            if (t == null) return;
-            target = SnapTarget(e.Ray.At(t.Value)) with { Y = _startWorld.Y };
+            // Where the handle is now: Alt can be pressed or released mid-drag, and each mode keeps
+            // what the other one did (vertical keeps X/Z, horizontal keeps Y).
+            var current = _startWorld + _lastDelta;
+            if (e.Alt)
+            {
+                // Vertical: plane through the handle containing the Y axis, facing the camera.
+                var n = cam.Forward with { Y = 0 };
+                if (n.LengthSquared() < 1e-6f) n = Vector3.UnitZ;
+                n = Vector3.Normalize(n);
+                var t = e.Ray.IntersectPlane(n, Vector3.Dot(n, current));
+                if (t == null) return;
+                target = current with { Y = SnapTarget(e.Ray.At(t.Value)).Y };
+            }
+            else
+            {
+                var t = e.Ray.IntersectPlane(Vector3.UnitY, current.Y);
+                if (t == null) return;
+                target = SnapTarget(e.Ray.At(t.Value)) with { Y = current.Y };
+            }
         }
 
         var delta = target - _startWorld;

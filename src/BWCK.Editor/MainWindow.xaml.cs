@@ -83,6 +83,12 @@ public partial class MainWindow : Window
         AllowDrop = true;
         Drop += OnWindowDrop;
         PreviewKeyDown += OnPreviewKeyDown;
+        PreviewKeyUp += (_, e) =>
+        {
+            // Alt released after an Alt+click in a viewport: it was a drag modifier, not "go to the menu bar".
+            var k = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (k is Key.LeftAlt or Key.RightAlt && ViewportHost.AltUsedWithMouse) { ViewportHost.AltUsedWithMouse = false; e.Handled = true; }
+        };
         Closing += OnClosing;
 
         // Hot-reload of models/textures edited outside (Blender export, Krita save...).
