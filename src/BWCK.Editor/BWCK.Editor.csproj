@@ -24,5 +24,6 @@
     <ProjectReference Include="..\BWCK.Core\BWCK.Core.csproj" />
     <ProjectReference Include="..\BWCK.IO\BWCK.IO.csproj" />
     <ProjectReference Include="..\BWCK.Rendering\BWCK.Rendering.csproj" />
+    <ProjectReference Include="..\BWCK.Generator\BWCK.Generator.csproj" />
   </ItemGroup>
 </Project>

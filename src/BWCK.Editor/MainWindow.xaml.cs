@@ -281,6 +281,7 @@ public partial class MainWindow : Window
         file.Items.Add(new Separator());
         file.Items.Add(Item("Import _model…", ImportModelDialog));
         file.Items.Add(new Separator());
+        file.Items.Add(Item("_Generate level…", GenerateLevelDialog, "Ctrl+Shift+G"));
         file.Items.Add(Item("_Build from blueprint…", BuildBlueprintDialog));
         file.Items.Add(Item("Rebuild linked blueprints", RebuildLinkedBlueprints, "Ctrl+B"));
         file.Items.Add(_watchBlueprints);
@@ -421,7 +422,7 @@ public partial class MainWindow : Window
     private static readonly Dictionary<string, string> MenuIcons = new()
     {
         ["New map"] = "file-new", ["Open…"] = "file-open", ["Save"] = "file-save", ["Export glTF (.glb)"] = "file-export",
-        ["Import model…"] = "file-import-model", ["Build from blueprint…"] = "bp-build", ["Rebuild linked blueprints"] = "bp-rebuild",
+        ["Import model…"] = "file-import-model", ["Build from blueprint…"] = "bp-build", ["Generate level…"] = "gen-level", ["Rebuild linked blueprints"] = "bp-rebuild",
         ["Copy AI brief to clipboard"] = "ai-brief", ["Reload project (entities, assets)"] = "file-reload",
         ["Undo"] = "edit-undo", ["Redo"] = "edit-redo", ["Duplicate"] = "edit-duplicate", ["Delete"] = "edit-delete",
         ["Select same material"] = "edit-select-same-material", ["Group"] = "edit-group", ["Ungroup"] = "edit-ungroup",
@@ -1012,6 +1013,38 @@ public partial class MainWindow : Window
         _blueprintStamps.Clear();
         foreach (var p in LinkedBlueprints())
             _blueprintStamps[p] = File.Exists(p) ? File.GetLastWriteTimeUtc(p) : DateTime.MinValue;
+    }
+
+    private BWCK.Editor.Panels.GenerateLevelWindow? _generateWindow;
+
+    private void GenerateLevelDialog()
+    {
+        if (_generateWindow is { IsLoaded: true }) { _generateWindow.Activate(); return; }
+        _generateWindow = new BWCK.Editor.Panels.GenerateLevelWindow(this, InsertGeneratedLevel);
+        _generateWindow.Show();
+    }
+
+    /// <summary>Adds a generated level as one undo step (replacing <paramref name="replace"/> if it still exists),
+    /// selects it and frames it. Returns the new group's id.</summary>
+    private Guid? InsertGeneratedLevel(BWCK.Generator.Level level, BWCK.Generator.Bwck.GeneratorSettings settings, Guid? replace)
+    {
+        var scene = _doc.Scene;
+        GroupNode? group = null;
+        _doc.Execute($"Generate {settings.PresetName} #{settings.Seed}", tx =>
+        {
+            tx.ModifySceneSettings(); // the generator adds its materials
+            group = BWCK.Generator.Bwck.LevelGenerator.ToGroup(level, settings, scene);
+            var old = replace != null ? scene.AllNodes().FirstOrDefault(n => n.Id == replace) : null;
+            SceneNode parent = old?.Parent ?? scene.Root;
+            int index = old != null ? parent.Children.IndexOf(old) : -1;
+            if (old != null) tx.Remove(old);
+            tx.Add(group, parent, index);
+        }, ChangeKind.Nodes | ChangeKind.Structure | ChangeKind.Settings);
+        if (group == null) return null;
+        _doc.Selection.Set(group);
+        foreach (var vp in _viewports) vp.FrameSelection();
+        _ctx.Status($"Generated {settings.PresetName} #{settings.Seed}: {group.SelfAndDescendants().OfType<BrushNode>().Count()} brushes in {group.Children.Count} groups");
+        return group.Id;
     }
 
     private void BuildBlueprintDialog()

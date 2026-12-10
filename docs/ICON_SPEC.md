@@ -150,6 +150,8 @@ Status: ✅ exists in the app today · 🔜 planned soon · 💡 future idea.
 | `file-export` | Export glTF | Box with arrow leaving it (orange accent) | ✅ |
 | `file-import-model` | Import model | Box with arrow entering it | ✅ |
 | `file-reload` | Reload project | Circular arrows | ✅ |
+| `gen-level` | Generate level | The built-in level generator (File ▸ Generate level…) | A die (dice) with a tiny floor plan on its face, orange accent | 🆕 needed |
+| `gen-seed` | New seed | Roll another random seed | A single die mid-roll, motion lines | 🆕 needed |
 | `file-godot` | Godot addon / project | Neutral game-engine "robot head" or gear, **not** the actual Godot logo | 💡 |
 
 ### G. View

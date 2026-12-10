@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BWCK.Core\BWCK.Core.csproj" />
     <ProjectReference Include="..\..\src\BWCK.IO\BWCK.IO.csproj" />
+    <ProjectReference Include="..\..\src\BWCK.Generator\BWCK.Generator.csproj" />
   </ItemGroup>
 </Project>

@@ -151,6 +151,24 @@ public class SceneTests
     }
 
     [Fact]
+    public void Export_DuplicateNamesGetNumbered()
+    {
+        var s = MakeScene();
+        for (int i = 0; i < 3; i++)
+        {
+            var b = new BrushNode { Name = "Floor", Brush = BrushPrimitives.Box(new Vector3d(i * 2, 0, 0), new Vector3d(i * 2 + 1, 1, 1), "dev_grid") };
+            b.Properties["part"] = "room:1/floor"; // kept separate when merging
+            s.Root.AddChild(b);
+        }
+        var dir = Directory.CreateTempSubdirectory("bwck");
+        var path = Path.Combine(dir.FullName, "floors.glb");
+        new GltfExporter(s, new ProjectPaths(dir.FullName), _ => null).Export(path);
+        var names = SharpGLTF.Schema2.ModelRoot.Load(path).LogicalNodes.Select(n => n.Name).Where(n => n.StartsWith("Floor")).ToList();
+        Assert.Equal(3, names.Distinct().Count());
+        Assert.Contains("Floor 2-col", names);
+    }
+
+    [Fact]
     public void Obj_Import()
     {
         var dir = Directory.CreateTempSubdirectory("bwck");

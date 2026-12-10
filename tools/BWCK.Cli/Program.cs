@@ -4,6 +4,7 @@ using BWCK.Core.Model;
 using BWCK.Core.Samples;
 using BWCK.Core.Serialization;
 using BWCK.IO;
+using BWCK.Generator.Bwck;
 
 // bwck-cli: tiny command-line front end for the BWCK core.
 //   bwck-cli export <map.bwmap> [out.glb]   export like File > Export (uses the map's export settings)
@@ -12,6 +13,9 @@ using BWCK.IO;
 //   bwck-cli describe <map.bwmap> [out.md]  AI-readable brief (notes, layout, entities...)
 //   bwck-cli build <blueprint.json> <map.bwmap>  build a blueprint into a map (creates it or replaces the blueprint's group)
 //   bwck-cli diff <old.bwmap> <new.bwmap>   what changed between two versions, in plain words
+//   bwck-cli generate <preset> <seed> <out.bwmap> [key=value...]  built-in level generator
+
+BlueprintGenerator.Register(); // "generated" blueprint items
 
 if (args.Length == 0 || args[0] is "-h" or "--help")
 {
@@ -24,6 +28,12 @@ if (args.Length == 0 || args[0] is "-h" or "--help")
                                                 Build a blueprint into a map: creates the map, or replaces
                                                 only the group a previous build made (hand edits elsewhere stay)
         bwck-cli diff <old.bwmap> <new.bwmap>   List what changed between two versions of a map
+        bwck-cli generate <preset> <seed> <out.bwmap> [key=value...]
+                                                Generate a level (presets: compact classic bunker fortress industrial
+                                                compound techbase runekeep outpost grand facility complex dungeon
+                                                wizard market arena ctf duel explore station). key=value sets any
+                                                GeneratorSettings property (WallThickness=0.5, MapSize=80, Storeys=3,
+                                                Combat=0.8...) or any generator setting by name (arch_style=gothic)
         """);
     return 0;
 }
@@ -79,6 +89,35 @@ try
             if (args.Length < 3) throw new ArgumentException("diff needs two map paths: old and new");
             var changes = MapDiff.Compare(SceneSerializer.Load(Path.GetFullPath(args[1])), SceneSerializer.Load(Path.GetFullPath(args[2])));
             Console.WriteLine(MapDiff.Format(changes));
+            return 0;
+        }
+        case "generate":
+        {
+            if (args.Length < 4) throw new ArgumentException("generate needs <preset> <seed> <out.bwmap>");
+            if (!Enum.TryParse<GenPreset>(args[1], true, out var preset)) throw new ArgumentException($"unknown preset '{args[1]}'");
+            var settings = new GeneratorSettings { Preset = preset, Seed = int.Parse(args[2]) };
+            foreach (var kv in args.Skip(4))
+            {
+                var eq = kv.IndexOf('=');
+                if (eq <= 0) throw new ArgumentException($"expected key=value, got '{kv}'");
+                string key = kv[..eq], value = kv[(eq + 1)..];
+                var prop = typeof(GeneratorSettings).GetProperty(key, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
+                if (prop != null && prop.CanWrite)
+                    prop.SetValue(settings, prop.PropertyType.IsEnum ? Enum.Parse(prop.PropertyType, value, true)
+                        : Convert.ChangeType(value, prop.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
+                else settings.Extra[key] = double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d
+                    : bool.TryParse(value, out var b) ? b : value;
+            }
+            var outPath = Path.GetFullPath(args[3]);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var scene = new Scene { Name = Path.GetFileNameWithoutExtension(outPath) };
+            var group = LevelGenerator.GenerateGroup(settings, scene);
+            scene.Root.AddChild(group);
+            SceneSerializer.Save(scene, outPath);
+            if (scene.Export.WriteBrief) File.WriteAllText(Path.ChangeExtension(outPath, ".brief.md"), MapDescriber.Describe(scene, outPath));
+            var all = group.SelfAndDescendants().ToList();
+            Console.WriteLine($"Generated {settings.PresetName} #{settings.Seed} in {sw.ElapsedMilliseconds} ms: {group.Children.Count} groups, " +
+                $"{all.OfType<BrushNode>().Count()} brushes, {all.OfType<EntityNode>().Count()} entities, {all.OfType<LightNode>().Count()} lights -> {outPath}");
             return 0;
         }
         case "describe":

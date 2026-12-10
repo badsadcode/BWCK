@@ -10,6 +10,7 @@ public partial class App : Application
         base.OnStartup(e);
         // A level editor should never take your unsaved map down with it: report, keep running.
         DispatcherUnhandledException += OnUnhandled;
+        BWCK.Generator.Bwck.BlueprintGenerator.Register(); // "generated" blueprint items
         var window = new MainWindow(e.Args.FirstOrDefault());
         MainWindow = window;
         window.Show();

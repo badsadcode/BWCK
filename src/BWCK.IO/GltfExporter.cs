@@ -59,6 +59,8 @@ public sealed class GltfExporter
     private SceneBuilder BuildScene()
     {
         var sb = new SceneBuilder(_scene.Name);
+        _usedNames.Clear();
+        _usedNames.UnionWith(new[] { "worldspawn", "world_visual", "clip", "liquid" });
         var ex = _scene.Export;
         var col = ex.GodotCollisionSuffixes;
 
@@ -107,7 +109,7 @@ public sealed class GltfExporter
         var ex = _scene.Export;
         bool col = ex.GodotCollisionSuffixes;
         NodeBuilder? created = null;
-        string safe = SafeName(n.Name);
+        string safe = UniqueName(SafeName(n.Name));
 
         NodeBuilder Make(string name)
         {
@@ -270,6 +272,15 @@ public sealed class GltfExporter
     }
 
     private static JsonNode Extras(JsonObject info) => new JsonObject { ["bwck"] = info };
+
+    // glTF (SharpGLTF) refuses duplicate node names, and so many engines key nodes by name: "Floor", "Floor 2"...
+    private readonly HashSet<string> _usedNames = new(StringComparer.OrdinalIgnoreCase);
+    private string UniqueName(string name)
+    {
+        var n = name;
+        for (int i = 2; !_usedNames.Add(n); i++) n = $"{name} {i}";
+        return n;
+    }
 
     private static string SafeName(string name)
     {

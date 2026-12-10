@@ -36,4 +36,8 @@ Studio motto #001: *"Code shall remain understandable to whichever AI inherits t
   tests in `MapDiffTests`). Don't regenerate a part he has tweaked: add new blueprint groups instead.
 - Blueprint code: `BWCK.Core/Blueprints` (`BlueprintBuilder`, `MapDescriber`, `MapDiff`). New item types go in
   `BuildItem`'s switch, the table in docs/BLUEPRINT.md and a test in `BlueprintTests`.
+- Level generator: `src/BWCK.Generator` is OUR fork of NoorLevel (Tom's BadLevel in C#). BadLevel itself is
+  used by games: never change it, change the fork. Read `src/BWCK.Generator/README.md` first. BWCK glue lives
+  in `Bwck/` (`LevelGenerator`, `GeneratorSettings`, `BlueprintGenerator`); tests in `GeneratorTests` (incl. a
+  seal check of the hollow shell).
 - `NoteNode` is editor-only: the exporter skips it, and `MapDescriber` lists notes first.

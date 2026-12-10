@@ -72,6 +72,7 @@ A **box spec** is either `"min": [..], "max": [..]` or `"pos": [..]` (the **bott
 | `terrain` | `size` = 256, `resolution` = 129, `material`, `pos`, `height`, `hills` `[{at (2D), radius, height}]`, `noise {amplitude, scale, seed}`, `flatten` `[{min (2D), max (2D), height}]`, `collision` | a heightmap |
 | `group` | `pos`, `yaw`, `items` | a group; its items are local to it |
 | `repeat` | `count`, `step` (vector), `yawStep`, `item` or `items` | copies offset by `step·i` |
+| `generated` | `preset` (compact, classic, bunker, fortress, industrial, compound, techbase, runekeep, outpost, grand, facility, complex, dungeon, wizard, market, arena, ctf, duel, explore, station), `seed`, `pos`, `yaw`, `mapSize`, `storeys`, `keys`, the dials (`scale`, `openness`, `verticality`, `claustrophobia`, `combat`, `exploration`, `loopiness`, `regularity`, `spaciousness`, `variety`: 0–1), `wallThickness` = 0.5, `lights` = true, `planNotes` = true, `settings` (any generator setting by name, see `src/BWCK.Generator/PARAMETERS.md`) | a whole generated level: one group with a sub-group per room and corridor (see below) |
 
 ### Brush entities (triggers, doors…)
 
@@ -101,3 +102,24 @@ A room's walls sit **outside** its interior box. So a room whose interior ends a
 east door, is reached by a corridor that starts at the wall's outer face, `x = 0.25`. Open corridor ends
 (`openStart`/`openEnd`) cut a little past the wall thickness, so the two always join. The example's lobby,
 corridor and hall work this way.
+
+### Generated levels
+
+`{"type": "generated", "preset": "dungeon", "seed": 7, "pos": [0, 0, 0]}` runs the built-in level generator
+(File ▸ Generate level… in the editor, `bwck-cli generate` on the command line) and puts the level here.
+Same preset + seed + settings = the same level. Use it for the bones of a level and build the special parts
+by hand next to it:
+
+```json
+{ "name": "Crypt", "items": [
+  { "type": "generated", "name": "Crypt", "preset": "dungeon", "seed": 7, "storeys": 2,
+    "settings": { "arch_style": "gothic", "pillars": false } },
+  { "type": "room", "name": "Boss hall", "min": [60, 0, -10], "max": [80, 12, 10] }
+] }
+```
+
+Inside the group: `Room 3 (combat)`, `Corridor 2`… each with its floors, walls, ceilings, lights and entities
+(doors are `func_door`, lifts `func_platform`, the exit a `trigger_volume` with `event=exit`, keys `pickup`
+with `item=key`; other markers keep the generator's kind as their class). A `Plan` group holds notes with the
+critical path. Units are already meters, Y up.
+

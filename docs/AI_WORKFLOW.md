@@ -77,7 +77,14 @@ source of truth. Keep the versions (`_v1`, `_v2`… or git history) so there's a
 How `diff` pairs things up: by id, then by type + name + parent for what's left (blueprint rebuilds give
 fresh ids), nearest first when a name repeats. A group that moved is one line, not one per brush inside it.
 
-## 5. Code-driven levels
+## 5. Generated levels
+
+The built-in generator (`src/BWCK.Generator`, forked from Tom's BadLevel/NoorLevel) makes whole blockouts:
+File ▸ Generate level… (preset, seed, dials; Generate again replaces the last one), a `"generated"` blueprint
+item, or `bwck-cli generate dungeon 7 level.bwmap Storeys=2`. The result is plain brushes grouped per room,
+so the round trip above works on it unchanged: generate, unlink/tweak, `diff`.
+
+## 6. Code-driven levels
 
 When a game's level is generated in code, export it from the game as a blueprint, or have Sage write one
 that mirrors the code. Then open it in BWCK to look at it and leave notes, and Sage folds the notes back into
@@ -93,6 +100,11 @@ dotnet run --project tools/BWCK.Cli -- build level.blueprint.json level.bwmap
 ```bash
 # read Tom's notes and the layout
 dotnet run --project tools/BWCK.Cli -- describe level.bwmap
+```
+
+```bash
+# a generated blockout to start from (any GeneratorSettings property or generator setting as key=value)
+dotnet run --project tools/BWCK.Cli -- generate classic 7 level.bwmap MapSize=80 Combat=0.8
 ```
 
 ```bash

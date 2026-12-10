@@ -159,6 +159,7 @@ public sealed class BlueprintBuilder
             case "terrain": BuildTerrain(o, parent); break;
             case "group": BuildGroup(o, parent); break;
             case "repeat": BuildRepeat(o, parent); break;
+            case "generated": BuildGenerated(o, parent); break;
             case "": Fail("missing \"type\""); break;
             default: Fail($"unknown type '{type}'"); break;
         }
@@ -522,6 +523,28 @@ public sealed class BlueprintBuilder
         g.Rotation = new Vector3(0, Num(o, "yaw", 0), 0);
         parent.AddChild(g);
         if (o["items"] is JsonArray items) BuildItems(items, g);
+    }
+
+    /// <summary>
+    /// Builds a <c>"generated"</c> item: a whole level from the built-in generator (BWCK.Generator). Core can't
+    /// reference the generator (it references Core), so the app sets this hook at startup:
+    /// <c>BlueprintBuilder.Generator = BlueprintGenerator.Build</c>. Gets the item's JSON and the scene (for
+    /// materials) and returns the level's group.
+    /// </summary>
+    public static Func<JsonObject, Scene, GroupNode>? Generator { get; set; }
+
+    private void BuildGenerated(JsonObject o, SceneNode parent)
+    {
+        if (Generator == null) throw Error("\"generated\" items need the level generator (bwck-cli or the editor)");
+        GroupNode g;
+        try { g = Generator(o, _scene); }
+        catch (BlueprintException) { throw; }
+        catch (Exception ex) { throw Error($"generator: {ex.Message}"); }
+        Common(g, o);
+        if (o["name"] != null) g.Name = Str(o, "name", g.Name);
+        g.Position = Vec3(o, "pos", Vector3.Zero);
+        g.Rotation = new Vector3(0, Num(o, "yaw", 0), 0);
+        parent.AddChild(g);
     }
 
     private void BuildRepeat(JsonObject o, SceneNode parent)

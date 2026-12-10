@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BWCK's built-in level generator. Forked from NoorLevel (the C# port of Tom's BadLevel) and adapted to
+       BWCK; BadLevel itself is used by games and stays as it is. See README.md in this folder. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>BWCK.Generator</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BWCK.Core\BWCK.Core.csproj" />
+  </ItemGroup>
+</Project>
