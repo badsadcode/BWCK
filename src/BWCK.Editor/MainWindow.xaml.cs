@@ -11,6 +11,7 @@ using BWCK.Core.Geometry;
 using BWCK.Core.Model;
 using BWCK.Core.Physics;
 using BWCK.Core.Samples;
+using BWCK.Editor.Controls;
 using BWCK.Editor.Editor;
 using BWCK.Editor.Panels;
 using BWCK.Editor.Tools;
@@ -135,10 +136,10 @@ public partial class MainWindow : Window
         _assets.CreateMaterialRequested += p => _materials.Create(p);
         _assets.PlaceModelRequested += p => PlaceModels(new[] { p }, ViewCenterPoint());
         var left = new TabControl();
-        left.Items.Add(new TabItem { Header = "Outliner", Content = new OutlinerPanel(_ctx) });
-        left.Items.Add(new TabItem { Header = "Assets", Content = _assets });
-        left.Items.Add(new TabItem { Header = "Entities", Content = new EntityPalettePanel(_ctx) });
-        left.Items.Add(new TabItem { Header = "Notes", Content = new NotesPanel(_ctx) });
+        left.Items.Add(new TabItem { Header = Icons.Labeled("panel-outliner", "Outliner"), Content = new OutlinerPanel(_ctx) });
+        left.Items.Add(new TabItem { Header = Icons.Labeled("panel-assets", "Assets"), Content = _assets });
+        left.Items.Add(new TabItem { Header = Icons.Labeled("panel-entities", "Entities"), Content = new EntityPalettePanel(_ctx) });
+        left.Items.Add(new TabItem { Header = Icons.Labeled("panel-notes", "Notes"), Content = new NotesPanel(_ctx) });
         main.Children.Add(left);
 
         main.Children.Add(Splitter(1));
@@ -153,11 +154,11 @@ public partial class MainWindow : Window
         _toolOptions = new ToolOptionsPanel(_ctx);
         _materials = new MaterialsPanel(_ctx, browse);
         _rightTop = new TabControl();
-        _rightTop.Items.Add(new TabItem { Header = "Inspector", Content = _inspector });
-        _rightTop.Items.Add(new TabItem { Header = "Tool", Content = _toolOptions });
+        _rightTop.Items.Add(new TabItem { Header = Icons.Labeled("panel-inspector", "Inspector"), Content = _inspector });
+        _rightTop.Items.Add(new TabItem { Header = Icons.Labeled("panel-tool", "Tool"), Content = _toolOptions });
         var rightBottom = new TabControl();
-        rightBottom.Items.Add(new TabItem { Header = "Materials", Content = _materials });
-        rightBottom.Items.Add(new TabItem { Header = "World", Content = new WorldPanel(_ctx, browse) });
+        rightBottom.Items.Add(new TabItem { Header = Icons.Labeled("panel-materials", "Materials"), Content = _materials });
+        rightBottom.Items.Add(new TabItem { Header = Icons.Labeled("panel-world", "World"), Content = new WorldPanel(_ctx, browse) });
         var right = new Grid();
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.2, GridUnitType.Star), MinHeight = 100 });
         right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -400,6 +401,7 @@ public partial class MainWindow : Window
         _shortcutHelp.Add(("Ctrl while dragging", "Invert grid snapping"));
         _shortcutHelp.Add(("Arrows / PgUp / PgDn", "Nudge selection by one grid step"));
         _shortcutHelp.Add(("Esc", "Cancel / deselect / stop play"));
+        ApplyMenuIcons(menu);
         return menu;
     }
 
@@ -415,32 +417,71 @@ public partial class MainWindow : Window
         foreach (var vp in _viewports) a(vp.Settings);
     }
 
+    /// <summary>Menu header (without access-key underscores) → icon id from docs/ICON_SPEC.md.</summary>
+    private static readonly Dictionary<string, string> MenuIcons = new()
+    {
+        ["New map"] = "file-new", ["Open…"] = "file-open", ["Save"] = "file-save", ["Export glTF (.glb)"] = "file-export",
+        ["Import model…"] = "file-import-model", ["Build from blueprint…"] = "bp-build", ["Rebuild linked blueprints"] = "bp-rebuild",
+        ["Copy AI brief to clipboard"] = "ai-brief", ["Reload project (entities, assets)"] = "file-reload",
+        ["Undo"] = "edit-undo", ["Redo"] = "edit-redo", ["Duplicate"] = "edit-duplicate", ["Delete"] = "edit-delete",
+        ["Select same material"] = "edit-select-same-material", ["Group"] = "edit-group", ["Ungroup"] = "edit-ungroup",
+        ["Tie to entity…"] = "edit-tie-entity", ["Hide selected"] = "edit-hide", ["Unhide all"] = "edit-show", ["Toggle lock"] = "edit-lock",
+        ["Terrain"] = "tool-terrain", ["Light"] = "tool-light", ["Entity"] = "tool-entity", ["Path / road"] = "tool-path",
+        ["Note"] = "note-note", ["Placeholder (\"put X here\")"] = "note-placeholder", ["Empty group"] = "edit-group",
+        ["Carve (subtract selection from touching brushes)"] = "csg-carve", ["Hollow (walls = grid size)"] = "csg-hollow",
+        ["Merge (convex hull)"] = "csg-merge", ["Intersect"] = "csg-intersect",
+        ["Rotate 90° around Y"] = "xf-rotate-90", ["Rotate 90° around X"] = "xf-rotate-90", ["Rotate 90° around Z"] = "xf-rotate-90",
+        ["Flip X"] = "xf-flip", ["Flip Y"] = "xf-flip", ["Flip Z"] = "xf-flip", ["Snap to grid"] = "xf-snap", ["Drop to floor"] = "xf-drop",
+        ["Frame selection"] = "view-frame", ["Frame selection in all views"] = "view-frame", ["Maximize / restore viewport"] = "view-maximize",
+        ["Reset cameras"] = "view-reset-camera", ["Grid smaller"] = "view-grid-smaller", ["Grid bigger"] = "view-grid-bigger",
+        ["Gizmo: move"] = "tool-move", ["Gizmo: rotate"] = "tool-rotate", ["Gizmo: scale"] = "tool-scale",
+        ["Walk (FPS)"] = "play-walk", ["Fly"] = "play-fly", ["Drive"] = "play-drive",
+    };
+
+    /// <summary>Gives menu items their 16 px icon. Checkable items keep their check mark instead.</summary>
+    private void ApplyMenuIcons(ItemsControl parent)
+    {
+        foreach (var item in parent.Items.OfType<MenuItem>())
+        {
+            if (item.Header is string h && !item.IsCheckable)
+            {
+                var key = h.Replace("_", "");
+                var tool = _ctx.Tools.All.FirstOrDefault(t => t.Name == key && parent is MenuItem { Header: "T_ools" });
+                var id = tool?.IconId ?? (MenuIcons.TryGetValue(key, out var v) ? v : null);
+                if (id != null && Icons.Image(id, 16) is { } img) item.Icon = img;
+            }
+            ApplyMenuIcons(item);
+        }
+    }
+
     private ToolBar BuildToolbar()
     {
         var tb = new ToolBar { Margin = new Thickness(0), Padding = new Thickness(2) };
         ToolBarTray.SetIsLocked(tb, true);
 
-        Button Btn(string text, string tip, Action a)
+        Button Btn(string icon, string text, string tip, Action a)
         {
-            var b = new Button { Content = text, ToolTip = tip, Focusable = false, Padding = new Thickness(7, 2, 7, 2) };
+            var content = Icons.IconOr(icon, text);
+            var b = new Button { Content = content, ToolTip = tip, Focusable = false, Padding = content is string ? new Thickness(7, 2, 7, 2) : new Thickness(4, 3, 4, 3) };
             b.Click += (_, _) => Run(a);
             tb.Items.Add(b);
             return b;
         }
 
-        Btn("New", "New map (Ctrl+N)", () => { if (ConfirmDiscard()) _doc.New(); });
-        Btn("Open", "Open map (Ctrl+O)", OpenDialog);
-        Btn("Save", "Save (Ctrl+S)", () => Save(false));
-        Btn("⤓ Export", "Export glTF for the engine (Ctrl+E)", () => Export(false));
+        Btn("file-new", "New", "New map (Ctrl+N)", () => { if (ConfirmDiscard()) _doc.New(); });
+        Btn("file-open", "Open", "Open map (Ctrl+O)", OpenDialog);
+        Btn("file-save", "Save", "Save (Ctrl+S)", () => Save(false));
+        Btn("file-export", "⤓ Export", "Export glTF for the engine (Ctrl+E)", () => Export(false));
         tb.Items.Add(new Separator());
-        Btn("↶", "Undo (Ctrl+Z)", () => _doc.UndoStep());
-        Btn("↷", "Redo (Ctrl+Y)", () => _doc.RedoStep());
+        Btn("edit-undo", "↶", "Undo (Ctrl+Z)", () => _doc.UndoStep());
+        Btn("edit-redo", "↷", "Redo (Ctrl+Y)", () => _doc.RedoStep());
         tb.Items.Add(new Separator());
 
         foreach (var t in _ctx.Tools.All)
         {
             var tool = t;
-            var b = new ToggleButton { Content = t.Name, ToolTip = $"{t.Name} ({t.Shortcut})\n{t.Hint}", Focusable = false, Padding = new Thickness(7, 2, 7, 2) };
+            var content = Icons.IconOr(t.IconId, t.Name);
+            var b = new ToggleButton { Content = content, ToolTip = $"{t.Name} ({t.Shortcut})\n{t.Hint}", Focusable = false, Padding = content is string ? new Thickness(7, 2, 7, 2) : new Thickness(4, 3, 4, 3) };
             b.Click += (_, _) => { _ctx.Tools.SetActive(tool); UpdateToolButtons(); };
             _toolButtons[t] = b;
             tb.Items.Add(b);
@@ -448,7 +489,8 @@ public partial class MainWindow : Window
         tb.Items.Add(new Separator());
         foreach (var (mode, label, key) in new[] { (GizmoMode.Translate, "Move", "W"), (GizmoMode.Rotate, "Rotate", "E"), (GizmoMode.Scale, "Scale", "R") })
         {
-            var b = new ToggleButton { Content = label, ToolTip = $"{label} gizmo ({key})", Focusable = false, Padding = new Thickness(7, 2, 7, 2) };
+            var content = Icons.IconOr("tool-" + label.ToLowerInvariant(), label);
+            var b = new ToggleButton { Content = content, ToolTip = $"{label} gizmo ({key})", Focusable = false, Padding = content is string ? new Thickness(7, 2, 7, 2) : new Thickness(4, 3, 4, 3) };
             b.Click += (_, _) => SetGizmo(mode);
             _gizmoButtons[mode] = b;
             tb.Items.Add(b);
@@ -458,18 +500,19 @@ public partial class MainWindow : Window
         foreach (var g in EditorContext.GridSizes) _gridCombo.Items.Add(g.ToString(System.Globalization.CultureInfo.InvariantCulture));
         _gridCombo.SelectionChanged += (_, _) => { if (_gridCombo.SelectedIndex >= 0) _ctx.GridSize = EditorContext.GridSizes[_gridCombo.SelectedIndex]; };
         tb.Items.Add(_gridCombo);
+        _snapToggle.Content = Icons.Labeled("xf-snap", "Snap");
         _snapToggle.Click += (_, _) => _ctx.SnapEnabled = _snapToggle.IsChecked == true;
         tb.Items.Add(_snapToggle);
         tb.Items.Add(new Separator());
-        Btn("Carve", "Subtract the selected brushes from everything they touch (Ctrl+K)", () => _ctx.Status(_ctx.Actions.CsgCarve()));
-        Btn("Hollow", "Turn the selected brushes into rooms (Ctrl+Shift+H)", () => _ctx.Status(_ctx.Actions.CsgHollow(Math.Max(0.0625f, _ctx.GridSize))));
-        Btn("Merge", "Convex hull of the selected brushes (Ctrl+J)", () => _ctx.Status(_ctx.Actions.CsgMerge()));
+        Btn("csg-carve", "Carve", "Subtract the selected brushes from everything they touch (Ctrl+K)", () => _ctx.Status(_ctx.Actions.CsgCarve()));
+        Btn("csg-hollow", "Hollow", "Turn the selected brushes into rooms (Ctrl+Shift+H)", () => _ctx.Status(_ctx.Actions.CsgHollow(Math.Max(0.0625f, _ctx.GridSize))));
+        Btn("csg-merge", "Merge", "Convex hull of the selected brushes (Ctrl+J)", () => _ctx.Status(_ctx.Actions.CsgMerge()));
         tb.Items.Add(new Separator());
-        Btn("▶ Walk", "Walk the level (F5)", () => Play(PreviewMode.Walk));
-        Btn("✈ Fly", "Fly through the level (F6)", () => Play(PreviewMode.Fly));
-        Btn("🚗 Drive", "Drive a car around (F7)", () => Play(PreviewMode.Drive));
+        Btn("play-walk", "▶ Walk", "Walk the level (F5)", () => Play(PreviewMode.Walk));
+        Btn("play-fly", "✈ Fly", "Fly through the level (F6)", () => Play(PreviewMode.Fly));
+        Btn("play-drive", "🚗 Drive", "Drive a car around (F7)", () => Play(PreviewMode.Drive));
         tb.Items.Add(new Separator());
-        Btn("▦ Layout", "Toggle single / four viewports (Space)", () => ToggleMaximize(ViewportHost.Active ?? _viewports[0]));
+        Btn("view-maximize", "▦ Layout", "Toggle single / four viewports (Space)", () => ToggleMaximize(ViewportHost.Active ?? _viewports[0]));
         return tb;
     }
 

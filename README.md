@@ -23,6 +23,8 @@ extras schema, so any engine can read them. A **Godot 4 addon** turns those extr
 | **AI collaboration** | Notes & placeholders you drop in the level ("wants: enemy", "ladder", questions, todos); a Markdown **brief** written on every save for an AI to read; **blueprints** (`*.blueprint.json`: rooms, doors, corridors, stairs, entities…) that build and live-rebuild the level — see [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) |
 | **Export** | `.glb` with Godot collision suffixes (`-col`, `-colonly`, `-convcol`), merged world brushes, node extras, scene environment, optional `.entities.json` sidecar for engines that ignore extras; also a CLI (`bwck-cli export`) for build scripts |
 
+Icons by **Sparky** (`art/icons`).
+
 ## Requirements
 
 * **Windows 10/11** with **.NET 8** (SDK to build, Desktop Runtime to run).

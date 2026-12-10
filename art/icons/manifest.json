@@ -1,0 +1,1463 @@
+{
+  "tool-select": {
+    "label": "Select (Q)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-select.svg",
+    "png": {
+      "16": "png/16/tool-select@16.png",
+      "24": "png/24/tool-select@24.png",
+      "32": "png/32/tool-select@32.png",
+      "48": "png/48/tool-select@48.png"
+    }
+  },
+  "tool-move": {
+    "label": "Move (W)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-move.svg",
+    "png": {
+      "16": "png/16/tool-move@16.png",
+      "24": "png/24/tool-move@24.png",
+      "32": "png/32/tool-move@32.png",
+      "48": "png/48/tool-move@48.png"
+    }
+  },
+  "tool-rotate": {
+    "label": "Rotate (E)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-rotate.svg",
+    "png": {
+      "16": "png/16/tool-rotate@16.png",
+      "24": "png/24/tool-rotate@24.png",
+      "32": "png/32/tool-rotate@32.png",
+      "48": "png/48/tool-rotate@48.png"
+    }
+  },
+  "tool-scale": {
+    "label": "Scale (R)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-scale.svg",
+    "png": {
+      "16": "png/16/tool-scale@16.png",
+      "24": "png/24/tool-scale@24.png",
+      "32": "png/32/tool-scale@32.png",
+      "48": "png/48/tool-scale@48.png"
+    }
+  },
+  "tool-brush": {
+    "label": "Brush (B)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-brush.svg",
+    "png": {
+      "16": "png/16/tool-brush@16.png",
+      "24": "png/24/tool-brush@24.png",
+      "32": "png/32/tool-brush@32.png",
+      "48": "png/48/tool-brush@48.png"
+    }
+  },
+  "tool-surface": {
+    "label": "Surface (U)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-surface.svg",
+    "png": {
+      "16": "png/16/tool-surface@16.png",
+      "24": "png/24/tool-surface@24.png",
+      "32": "png/32/tool-surface@32.png",
+      "48": "png/48/tool-surface@48.png"
+    }
+  },
+  "tool-clip": {
+    "label": "Clip (C)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-clip.svg",
+    "png": {
+      "16": "png/16/tool-clip@16.png",
+      "24": "png/24/tool-clip@24.png",
+      "32": "png/32/tool-clip@32.png",
+      "48": "png/48/tool-clip@48.png"
+    }
+  },
+  "tool-entity": {
+    "label": "Entity (N)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-entity.svg",
+    "png": {
+      "16": "png/16/tool-entity@16.png",
+      "24": "png/24/tool-entity@24.png",
+      "32": "png/32/tool-entity@32.png",
+      "48": "png/48/tool-entity@48.png"
+    }
+  },
+  "tool-light": {
+    "label": "Light (L)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-light.svg",
+    "png": {
+      "16": "png/16/tool-light@16.png",
+      "24": "png/24/tool-light@24.png",
+      "32": "png/32/tool-light@32.png",
+      "48": "png/48/tool-light@48.png"
+    }
+  },
+  "tool-terrain": {
+    "label": "Terrain (T)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-terrain.svg",
+    "png": {
+      "16": "png/16/tool-terrain@16.png",
+      "24": "png/24/tool-terrain@24.png",
+      "32": "png/32/tool-terrain@32.png",
+      "48": "png/48/tool-terrain@48.png"
+    }
+  },
+  "tool-path": {
+    "label": "Path / road (P)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-path.svg",
+    "png": {
+      "16": "png/16/tool-path@16.png",
+      "24": "png/24/tool-path@24.png",
+      "32": "png/32/tool-path@32.png",
+      "48": "png/48/tool-path@48.png"
+    }
+  },
+  "tool-note": {
+    "label": "Note (O)",
+    "section": "Main tools",
+    "status": "core",
+    "svg": "svg/tool-note.svg",
+    "png": {
+      "16": "png/16/tool-note@16.png",
+      "24": "png/24/tool-note@24.png",
+      "32": "png/32/tool-note@32.png",
+      "48": "png/48/tool-note@48.png"
+    }
+  },
+  "tool-vertex": {
+    "label": "Vertex edit",
+    "section": "Main tools",
+    "status": "planned",
+    "svg": "svg/tool-vertex.svg",
+    "png": {
+      "16": "png/16/tool-vertex@16.png",
+      "24": "png/24/tool-vertex@24.png",
+      "32": "png/32/tool-vertex@32.png",
+      "48": "png/48/tool-vertex@48.png"
+    }
+  },
+  "tool-measure": {
+    "label": "Measure",
+    "section": "Main tools",
+    "status": "planned",
+    "svg": "svg/tool-measure.svg",
+    "png": {
+      "16": "png/16/tool-measure@16.png",
+      "24": "png/24/tool-measure@24.png",
+      "32": "png/32/tool-measure@32.png",
+      "48": "png/48/tool-measure@48.png"
+    }
+  },
+  "tool-prefab": {
+    "label": "Prefab",
+    "section": "Main tools",
+    "status": "planned",
+    "svg": "svg/tool-prefab.svg",
+    "png": {
+      "16": "png/16/tool-prefab@16.png",
+      "24": "png/24/tool-prefab@24.png",
+      "32": "png/32/tool-prefab@32.png",
+      "48": "png/48/tool-prefab@48.png"
+    }
+  },
+  "tool-scatter": {
+    "label": "Scatter",
+    "section": "Main tools",
+    "status": "planned",
+    "svg": "svg/tool-scatter.svg",
+    "png": {
+      "16": "png/16/tool-scatter@16.png",
+      "24": "png/24/tool-scatter@24.png",
+      "32": "png/32/tool-scatter@32.png",
+      "48": "png/48/tool-scatter@48.png"
+    }
+  },
+  "tool-paint": {
+    "label": "Terrain paint",
+    "section": "Main tools",
+    "status": "planned",
+    "svg": "svg/tool-paint.svg",
+    "png": {
+      "16": "png/16/tool-paint@16.png",
+      "24": "png/24/tool-paint@24.png",
+      "32": "png/32/tool-paint@32.png",
+      "48": "png/48/tool-paint@48.png"
+    }
+  },
+  "tool-water": {
+    "label": "Water",
+    "section": "Main tools",
+    "status": "future",
+    "svg": "svg/tool-water.svg",
+    "png": {
+      "16": "png/16/tool-water@16.png",
+      "24": "png/24/tool-water@24.png",
+      "32": "png/32/tool-water@32.png",
+      "48": "png/48/tool-water@48.png"
+    }
+  },
+  "tool-spline-mesh": {
+    "label": "Spline mesh",
+    "section": "Main tools",
+    "status": "future",
+    "svg": "svg/tool-spline-mesh.svg",
+    "png": {
+      "16": "png/16/tool-spline-mesh@16.png",
+      "24": "png/24/tool-spline-mesh@24.png",
+      "32": "png/32/tool-spline-mesh@32.png",
+      "48": "png/48/tool-spline-mesh@48.png"
+    }
+  },
+  "tool-decal": {
+    "label": "Decal",
+    "section": "Main tools",
+    "status": "future",
+    "svg": "svg/tool-decal.svg",
+    "png": {
+      "16": "png/16/tool-decal@16.png",
+      "24": "png/24/tool-decal@24.png",
+      "32": "png/32/tool-decal@32.png",
+      "48": "png/48/tool-decal@48.png"
+    }
+  },
+  "brush-box": {
+    "label": "Box",
+    "section": "Brush shapes",
+    "status": "core",
+    "svg": "svg/brush-box.svg",
+    "png": {
+      "16": "png/16/brush-box@16.png",
+      "24": "png/24/brush-box@24.png",
+      "32": "png/32/brush-box@32.png",
+      "48": "png/48/brush-box@48.png"
+    }
+  },
+  "brush-cylinder": {
+    "label": "Cylinder",
+    "section": "Brush shapes",
+    "status": "core",
+    "svg": "svg/brush-cylinder.svg",
+    "png": {
+      "16": "png/16/brush-cylinder@16.png",
+      "24": "png/24/brush-cylinder@24.png",
+      "32": "png/32/brush-cylinder@32.png",
+      "48": "png/48/brush-cylinder@48.png"
+    }
+  },
+  "brush-cone": {
+    "label": "Cone",
+    "section": "Brush shapes",
+    "status": "core",
+    "svg": "svg/brush-cone.svg",
+    "png": {
+      "16": "png/16/brush-cone@16.png",
+      "24": "png/24/brush-cone@24.png",
+      "32": "png/32/brush-cone@32.png",
+      "48": "png/48/brush-cone@48.png"
+    }
+  },
+  "brush-wedge": {
+    "label": "Wedge / ramp",
+    "section": "Brush shapes",
+    "status": "core",
+    "svg": "svg/brush-wedge.svg",
+    "png": {
+      "16": "png/16/brush-wedge@16.png",
+      "24": "png/24/brush-wedge@24.png",
+      "32": "png/32/brush-wedge@32.png",
+      "48": "png/48/brush-wedge@48.png"
+    }
+  },
+  "brush-sphere": {
+    "label": "Sphere",
+    "section": "Brush shapes",
+    "status": "core",
+    "svg": "svg/brush-sphere.svg",
+    "png": {
+      "16": "png/16/brush-sphere@16.png",
+      "24": "png/24/brush-sphere@24.png",
+      "32": "png/32/brush-sphere@32.png",
+      "48": "png/48/brush-sphere@48.png"
+    }
+  },
+  "brush-stairs": {
+    "label": "Stairs",
+    "section": "Brush shapes",
+    "status": "core",
+    "svg": "svg/brush-stairs.svg",
+    "png": {
+      "16": "png/16/brush-stairs@16.png",
+      "24": "png/24/brush-stairs@24.png",
+      "32": "png/32/brush-stairs@32.png",
+      "48": "png/48/brush-stairs@48.png"
+    }
+  },
+  "brush-arch": {
+    "label": "Arch",
+    "section": "Brush shapes",
+    "status": "core",
+    "svg": "svg/brush-arch.svg",
+    "png": {
+      "16": "png/16/brush-arch@16.png",
+      "24": "png/24/brush-arch@24.png",
+      "32": "png/32/brush-arch@32.png",
+      "48": "png/48/brush-arch@48.png"
+    }
+  },
+  "brush-pyramid": {
+    "label": "Pyramid",
+    "section": "Brush shapes",
+    "status": "future",
+    "svg": "svg/brush-pyramid.svg",
+    "png": {
+      "16": "png/16/brush-pyramid@16.png",
+      "24": "png/24/brush-pyramid@24.png",
+      "32": "png/32/brush-pyramid@32.png",
+      "48": "png/48/brush-pyramid@48.png"
+    }
+  },
+  "brush-spiral-stairs": {
+    "label": "Spiral stairs",
+    "section": "Brush shapes",
+    "status": "future",
+    "svg": "svg/brush-spiral-stairs.svg",
+    "png": {
+      "16": "png/16/brush-spiral-stairs@16.png",
+      "24": "png/24/brush-spiral-stairs@24.png",
+      "32": "png/32/brush-spiral-stairs@32.png",
+      "48": "png/48/brush-spiral-stairs@48.png"
+    }
+  },
+  "csg-carve": {
+    "label": "Carve (Ctrl+K)",
+    "section": "Geometry operations",
+    "status": "core",
+    "svg": "svg/csg-carve.svg",
+    "png": {
+      "16": "png/16/csg-carve@16.png",
+      "24": "png/24/csg-carve@24.png",
+      "32": "png/32/csg-carve@32.png",
+      "48": "png/48/csg-carve@48.png"
+    }
+  },
+  "csg-hollow": {
+    "label": "Hollow (Ctrl+Shift+H)",
+    "section": "Geometry operations",
+    "status": "core",
+    "svg": "svg/csg-hollow.svg",
+    "png": {
+      "16": "png/16/csg-hollow@16.png",
+      "24": "png/24/csg-hollow@24.png",
+      "32": "png/32/csg-hollow@32.png",
+      "48": "png/48/csg-hollow@48.png"
+    }
+  },
+  "csg-merge": {
+    "label": "Merge",
+    "section": "Geometry operations",
+    "status": "core",
+    "svg": "svg/csg-merge.svg",
+    "png": {
+      "16": "png/16/csg-merge@16.png",
+      "24": "png/24/csg-merge@24.png",
+      "32": "png/32/csg-merge@32.png",
+      "48": "png/48/csg-merge@48.png"
+    }
+  },
+  "csg-intersect": {
+    "label": "Intersect",
+    "section": "Geometry operations",
+    "status": "core",
+    "svg": "svg/csg-intersect.svg",
+    "png": {
+      "16": "png/16/csg-intersect@16.png",
+      "24": "png/24/csg-intersect@24.png",
+      "32": "png/32/csg-intersect@32.png",
+      "48": "png/48/csg-intersect@48.png"
+    }
+  },
+  "xf-rotate-90": {
+    "label": "Rotate 90°",
+    "section": "Geometry operations",
+    "status": "core",
+    "svg": "svg/xf-rotate-90.svg",
+    "png": {
+      "16": "png/16/xf-rotate-90@16.png",
+      "24": "png/24/xf-rotate-90@24.png",
+      "32": "png/32/xf-rotate-90@32.png",
+      "48": "png/48/xf-rotate-90@48.png"
+    }
+  },
+  "xf-flip": {
+    "label": "Flip / mirror",
+    "section": "Geometry operations",
+    "status": "core",
+    "svg": "svg/xf-flip.svg",
+    "png": {
+      "16": "png/16/xf-flip@16.png",
+      "24": "png/24/xf-flip@24.png",
+      "32": "png/32/xf-flip@32.png",
+      "48": "png/48/xf-flip@48.png"
+    }
+  },
+  "xf-snap": {
+    "label": "Snap to grid",
+    "section": "Geometry operations",
+    "status": "core",
+    "svg": "svg/xf-snap.svg",
+    "png": {
+      "16": "png/16/xf-snap@16.png",
+      "24": "png/24/xf-snap@24.png",
+      "32": "png/32/xf-snap@32.png",
+      "48": "png/48/xf-snap@48.png"
+    }
+  },
+  "xf-drop": {
+    "label": "Drop to floor",
+    "section": "Geometry operations",
+    "status": "core",
+    "svg": "svg/xf-drop.svg",
+    "png": {
+      "16": "png/16/xf-drop@16.png",
+      "24": "png/24/xf-drop@24.png",
+      "32": "png/32/xf-drop@32.png",
+      "48": "png/48/xf-drop@48.png"
+    }
+  },
+  "xf-align": {
+    "label": "Align",
+    "section": "Geometry operations",
+    "status": "planned",
+    "svg": "svg/xf-align.svg",
+    "png": {
+      "16": "png/16/xf-align@16.png",
+      "24": "png/24/xf-align@24.png",
+      "32": "png/32/xf-align@32.png",
+      "48": "png/48/xf-align@48.png"
+    }
+  },
+  "xf-distribute": {
+    "label": "Distribute / array",
+    "section": "Geometry operations",
+    "status": "planned",
+    "svg": "svg/xf-distribute.svg",
+    "png": {
+      "16": "png/16/xf-distribute@16.png",
+      "24": "png/24/xf-distribute@24.png",
+      "32": "png/32/xf-distribute@32.png",
+      "48": "png/48/xf-distribute@48.png"
+    }
+  },
+  "xf-pivot": {
+    "label": "Pivot mode",
+    "section": "Geometry operations",
+    "status": "planned",
+    "svg": "svg/xf-pivot.svg",
+    "png": {
+      "16": "png/16/xf-pivot@16.png",
+      "24": "png/24/xf-pivot@24.png",
+      "32": "png/32/xf-pivot@32.png",
+      "48": "png/48/xf-pivot@48.png"
+    }
+  },
+  "edit-undo": {
+    "label": "Undo",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-undo.svg",
+    "png": {
+      "16": "png/16/edit-undo@16.png",
+      "24": "png/24/edit-undo@24.png",
+      "32": "png/32/edit-undo@32.png",
+      "48": "png/48/edit-undo@48.png"
+    }
+  },
+  "edit-redo": {
+    "label": "Redo",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-redo.svg",
+    "png": {
+      "16": "png/16/edit-redo@16.png",
+      "24": "png/24/edit-redo@24.png",
+      "32": "png/32/edit-redo@32.png",
+      "48": "png/48/edit-redo@48.png"
+    }
+  },
+  "edit-duplicate": {
+    "label": "Duplicate",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-duplicate.svg",
+    "png": {
+      "16": "png/16/edit-duplicate@16.png",
+      "24": "png/24/edit-duplicate@24.png",
+      "32": "png/32/edit-duplicate@32.png",
+      "48": "png/48/edit-duplicate@48.png"
+    }
+  },
+  "edit-delete": {
+    "label": "Delete",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-delete.svg",
+    "png": {
+      "16": "png/16/edit-delete@16.png",
+      "24": "png/24/edit-delete@24.png",
+      "32": "png/32/edit-delete@32.png",
+      "48": "png/48/edit-delete@48.png"
+    }
+  },
+  "edit-group": {
+    "label": "Group",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-group.svg",
+    "png": {
+      "16": "png/16/edit-group@16.png",
+      "24": "png/24/edit-group@24.png",
+      "32": "png/32/edit-group@32.png",
+      "48": "png/48/edit-group@48.png"
+    }
+  },
+  "edit-ungroup": {
+    "label": "Ungroup",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-ungroup.svg",
+    "png": {
+      "16": "png/16/edit-ungroup@16.png",
+      "24": "png/24/edit-ungroup@24.png",
+      "32": "png/32/edit-ungroup@32.png",
+      "48": "png/48/edit-ungroup@48.png"
+    }
+  },
+  "edit-tie-entity": {
+    "label": "Tie to entity",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-tie-entity.svg",
+    "png": {
+      "16": "png/16/edit-tie-entity@16.png",
+      "24": "png/24/edit-tie-entity@24.png",
+      "32": "png/32/edit-tie-entity@32.png",
+      "48": "png/48/edit-tie-entity@48.png"
+    }
+  },
+  "edit-hide": {
+    "label": "Hide / show",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-hide.svg",
+    "png": {
+      "16": "png/16/edit-hide@16.png",
+      "24": "png/24/edit-hide@24.png",
+      "32": "png/32/edit-hide@32.png",
+      "48": "png/48/edit-hide@48.png"
+    }
+  },
+  "edit-show": {
+    "label": "Show",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-show.svg",
+    "png": {
+      "16": "png/16/edit-show@16.png",
+      "24": "png/24/edit-show@24.png",
+      "32": "png/32/edit-show@32.png",
+      "48": "png/48/edit-show@48.png"
+    }
+  },
+  "edit-lock": {
+    "label": "Lock / unlock",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-lock.svg",
+    "png": {
+      "16": "png/16/edit-lock@16.png",
+      "24": "png/24/edit-lock@24.png",
+      "32": "png/32/edit-lock@32.png",
+      "48": "png/48/edit-lock@48.png"
+    }
+  },
+  "edit-unlock": {
+    "label": "Unlock",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-unlock.svg",
+    "png": {
+      "16": "png/16/edit-unlock@16.png",
+      "24": "png/24/edit-unlock@24.png",
+      "32": "png/32/edit-unlock@32.png",
+      "48": "png/48/edit-unlock@48.png"
+    }
+  },
+  "edit-select-same-material": {
+    "label": "Select same material",
+    "section": "Edit and organise",
+    "status": "core",
+    "svg": "svg/edit-select-same-material.svg",
+    "png": {
+      "16": "png/16/edit-select-same-material@16.png",
+      "24": "png/24/edit-select-same-material@24.png",
+      "32": "png/32/edit-select-same-material@32.png",
+      "48": "png/48/edit-select-same-material@48.png"
+    }
+  },
+  "edit-layers": {
+    "label": "Layers",
+    "section": "Edit and organise",
+    "status": "planned",
+    "svg": "svg/edit-layers.svg",
+    "png": {
+      "16": "png/16/edit-layers@16.png",
+      "24": "png/24/edit-layers@24.png",
+      "32": "png/32/edit-layers@32.png",
+      "48": "png/48/edit-layers@48.png"
+    }
+  },
+  "play-walk": {
+    "label": "Walk (F5)",
+    "section": "Play and preview",
+    "status": "core",
+    "svg": "svg/play-walk.svg",
+    "png": {
+      "16": "png/16/play-walk@16.png",
+      "24": "png/24/play-walk@24.png",
+      "32": "png/32/play-walk@32.png",
+      "48": "png/48/play-walk@48.png"
+    }
+  },
+  "play-fly": {
+    "label": "Fly (F6)",
+    "section": "Play and preview",
+    "status": "core",
+    "svg": "svg/play-fly.svg",
+    "png": {
+      "16": "png/16/play-fly@16.png",
+      "24": "png/24/play-fly@24.png",
+      "32": "png/32/play-fly@32.png",
+      "48": "png/48/play-fly@48.png"
+    }
+  },
+  "play-drive": {
+    "label": "Drive (F7)",
+    "section": "Play and preview",
+    "status": "core",
+    "svg": "svg/play-drive.svg",
+    "png": {
+      "16": "png/16/play-drive@16.png",
+      "24": "png/24/play-drive@24.png",
+      "32": "png/32/play-drive@32.png",
+      "48": "png/48/play-drive@48.png"
+    }
+  },
+  "play-stop": {
+    "label": "Stop preview (Esc)",
+    "section": "Play and preview",
+    "status": "core",
+    "svg": "svg/play-stop.svg",
+    "png": {
+      "16": "png/16/play-stop@16.png",
+      "24": "png/24/play-stop@24.png",
+      "32": "png/32/play-stop@32.png",
+      "48": "png/48/play-stop@48.png"
+    }
+  },
+  "play-in-godot": {
+    "label": "Run in Godot",
+    "section": "Play and preview",
+    "status": "future",
+    "svg": "svg/play-in-godot.svg",
+    "png": {
+      "16": "png/16/play-in-godot@16.png",
+      "24": "png/24/play-in-godot@24.png",
+      "32": "png/32/play-in-godot@32.png",
+      "48": "png/48/play-in-godot@48.png"
+    }
+  },
+  "file-new": {
+    "label": "New map",
+    "section": "File and export",
+    "status": "core",
+    "svg": "svg/file-new.svg",
+    "png": {
+      "16": "png/16/file-new@16.png",
+      "24": "png/24/file-new@24.png",
+      "32": "png/32/file-new@32.png",
+      "48": "png/48/file-new@48.png"
+    }
+  },
+  "file-open": {
+    "label": "Open",
+    "section": "File and export",
+    "status": "core",
+    "svg": "svg/file-open.svg",
+    "png": {
+      "16": "png/16/file-open@16.png",
+      "24": "png/24/file-open@24.png",
+      "32": "png/32/file-open@32.png",
+      "48": "png/48/file-open@48.png"
+    }
+  },
+  "file-save": {
+    "label": "Save",
+    "section": "File and export",
+    "status": "core",
+    "svg": "svg/file-save.svg",
+    "png": {
+      "16": "png/16/file-save@16.png",
+      "24": "png/24/file-save@24.png",
+      "32": "png/32/file-save@32.png",
+      "48": "png/48/file-save@48.png"
+    }
+  },
+  "file-export": {
+    "label": "Export glTF",
+    "section": "File and export",
+    "status": "core",
+    "svg": "svg/file-export.svg",
+    "png": {
+      "16": "png/16/file-export@16.png",
+      "24": "png/24/file-export@24.png",
+      "32": "png/32/file-export@32.png",
+      "48": "png/48/file-export@48.png"
+    }
+  },
+  "file-import-model": {
+    "label": "Import model",
+    "section": "File and export",
+    "status": "core",
+    "svg": "svg/file-import-model.svg",
+    "png": {
+      "16": "png/16/file-import-model@16.png",
+      "24": "png/24/file-import-model@24.png",
+      "32": "png/32/file-import-model@32.png",
+      "48": "png/48/file-import-model@48.png"
+    }
+  },
+  "file-reload": {
+    "label": "Reload project",
+    "section": "File and export",
+    "status": "core",
+    "svg": "svg/file-reload.svg",
+    "png": {
+      "16": "png/16/file-reload@16.png",
+      "24": "png/24/file-reload@24.png",
+      "32": "png/32/file-reload@32.png",
+      "48": "png/48/file-reload@48.png"
+    }
+  },
+  "file-godot": {
+    "label": "Godot addon / project",
+    "section": "File and export",
+    "status": "future",
+    "svg": "svg/file-godot.svg",
+    "png": {
+      "16": "png/16/file-godot@16.png",
+      "24": "png/24/file-godot@24.png",
+      "32": "png/32/file-godot@32.png",
+      "48": "png/48/file-godot@48.png"
+    }
+  },
+  "view-frame": {
+    "label": "Frame selection",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-frame.svg",
+    "png": {
+      "16": "png/16/view-frame@16.png",
+      "24": "png/24/view-frame@24.png",
+      "32": "png/32/view-frame@32.png",
+      "48": "png/48/view-frame@48.png"
+    }
+  },
+  "view-maximize": {
+    "label": "Maximize viewport",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-maximize.svg",
+    "png": {
+      "16": "png/16/view-maximize@16.png",
+      "24": "png/24/view-maximize@24.png",
+      "32": "png/32/view-maximize@32.png",
+      "48": "png/48/view-maximize@48.png"
+    }
+  },
+  "view-reset-camera": {
+    "label": "Reset cameras",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-reset-camera.svg",
+    "png": {
+      "16": "png/16/view-reset-camera@16.png",
+      "24": "png/24/view-reset-camera@24.png",
+      "32": "png/32/view-reset-camera@32.png",
+      "48": "png/48/view-reset-camera@48.png"
+    }
+  },
+  "view-grid-smaller": {
+    "label": "Grid smaller (`[`)",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-grid-smaller.svg",
+    "png": {
+      "16": "png/16/view-grid-smaller@16.png",
+      "24": "png/24/view-grid-smaller@24.png",
+      "32": "png/32/view-grid-smaller@32.png",
+      "48": "png/48/view-grid-smaller@48.png"
+    }
+  },
+  "view-grid-bigger": {
+    "label": "Grid bigger (`]`)",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-grid-bigger.svg",
+    "png": {
+      "16": "png/16/view-grid-bigger@16.png",
+      "24": "png/24/view-grid-bigger@24.png",
+      "32": "png/32/view-grid-bigger@32.png",
+      "48": "png/48/view-grid-bigger@48.png"
+    }
+  },
+  "view-lit": {
+    "label": "Lit mode",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-lit.svg",
+    "png": {
+      "16": "png/16/view-lit@16.png",
+      "24": "png/24/view-lit@24.png",
+      "32": "png/32/view-lit@32.png",
+      "48": "png/48/view-lit@48.png"
+    }
+  },
+  "view-unlit": {
+    "label": "Unlit mode",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-unlit.svg",
+    "png": {
+      "16": "png/16/view-unlit@16.png",
+      "24": "png/24/view-unlit@24.png",
+      "32": "png/32/view-unlit@32.png",
+      "48": "png/48/view-unlit@48.png"
+    }
+  },
+  "view-wireframe": {
+    "label": "Wireframe mode",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-wireframe.svg",
+    "png": {
+      "16": "png/16/view-wireframe@16.png",
+      "24": "png/24/view-wireframe@24.png",
+      "32": "png/32/view-wireframe@32.png",
+      "48": "png/48/view-wireframe@48.png"
+    }
+  },
+  "view-3d": {
+    "label": "3D view",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-3d.svg",
+    "png": {
+      "16": "png/16/view-3d@16.png",
+      "24": "png/24/view-3d@24.png",
+      "32": "png/32/view-3d@32.png",
+      "48": "png/48/view-3d@48.png"
+    }
+  },
+  "view-top": {
+    "label": "Top view",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-top.svg",
+    "png": {
+      "16": "png/16/view-top@16.png",
+      "24": "png/24/view-top@24.png",
+      "32": "png/32/view-top@32.png",
+      "48": "png/48/view-top@48.png"
+    }
+  },
+  "view-front": {
+    "label": "Front view",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-front.svg",
+    "png": {
+      "16": "png/16/view-front@16.png",
+      "24": "png/24/view-front@24.png",
+      "32": "png/32/view-front@32.png",
+      "48": "png/48/view-front@48.png"
+    }
+  },
+  "view-side": {
+    "label": "Side view",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-side.svg",
+    "png": {
+      "16": "png/16/view-side@16.png",
+      "24": "png/24/view-side@24.png",
+      "32": "png/32/view-side@32.png",
+      "48": "png/48/view-side@48.png"
+    }
+  },
+  "view-helpers": {
+    "label": "Show helpers",
+    "section": "View",
+    "status": "core",
+    "svg": "svg/view-helpers.svg",
+    "png": {
+      "16": "png/16/view-helpers@16.png",
+      "24": "png/24/view-helpers@24.png",
+      "32": "png/32/view-helpers@32.png",
+      "48": "png/48/view-helpers@48.png"
+    }
+  },
+  "panel-outliner": {
+    "label": "Outliner",
+    "section": "Panels",
+    "status": "core",
+    "svg": "svg/panel-outliner.svg",
+    "png": {
+      "16": "png/16/panel-outliner@16.png",
+      "24": "png/24/panel-outliner@24.png",
+      "32": "png/32/panel-outliner@32.png",
+      "48": "png/48/panel-outliner@48.png"
+    }
+  },
+  "panel-assets": {
+    "label": "Asset browser",
+    "section": "Panels",
+    "status": "core",
+    "svg": "svg/panel-assets.svg",
+    "png": {
+      "16": "png/16/panel-assets@16.png",
+      "24": "png/24/panel-assets@24.png",
+      "32": "png/32/panel-assets@32.png",
+      "48": "png/48/panel-assets@48.png"
+    }
+  },
+  "panel-entities": {
+    "label": "Entity palette",
+    "section": "Panels",
+    "status": "core",
+    "svg": "svg/panel-entities.svg",
+    "png": {
+      "16": "png/16/panel-entities@16.png",
+      "24": "png/24/panel-entities@24.png",
+      "32": "png/32/panel-entities@32.png",
+      "48": "png/48/panel-entities@48.png"
+    }
+  },
+  "panel-notes": {
+    "label": "Notes",
+    "section": "Panels",
+    "status": "core",
+    "svg": "svg/panel-notes.svg",
+    "png": {
+      "16": "png/16/panel-notes@16.png",
+      "24": "png/24/panel-notes@24.png",
+      "32": "png/32/panel-notes@32.png",
+      "48": "png/48/panel-notes@48.png"
+    }
+  },
+  "panel-inspector": {
+    "label": "Inspector",
+    "section": "Panels",
+    "status": "core",
+    "svg": "svg/panel-inspector.svg",
+    "png": {
+      "16": "png/16/panel-inspector@16.png",
+      "24": "png/24/panel-inspector@24.png",
+      "32": "png/32/panel-inspector@32.png",
+      "48": "png/48/panel-inspector@48.png"
+    }
+  },
+  "panel-tool": {
+    "label": "Tool options",
+    "section": "Panels",
+    "status": "core",
+    "svg": "svg/panel-tool.svg",
+    "png": {
+      "16": "png/16/panel-tool@16.png",
+      "24": "png/24/panel-tool@24.png",
+      "32": "png/32/panel-tool@32.png",
+      "48": "png/48/panel-tool@48.png"
+    }
+  },
+  "panel-materials": {
+    "label": "Materials",
+    "section": "Panels",
+    "status": "core",
+    "svg": "svg/panel-materials.svg",
+    "png": {
+      "16": "png/16/panel-materials@16.png",
+      "24": "png/24/panel-materials@24.png",
+      "32": "png/32/panel-materials@32.png",
+      "48": "png/48/panel-materials@48.png"
+    }
+  },
+  "panel-world": {
+    "label": "World / environment",
+    "section": "Panels",
+    "status": "core",
+    "svg": "svg/panel-world.svg",
+    "png": {
+      "16": "png/16/panel-world@16.png",
+      "24": "png/24/panel-world@24.png",
+      "32": "png/32/panel-world@32.png",
+      "48": "png/48/panel-world@48.png"
+    }
+  },
+  "env-sun": {
+    "label": "Sun",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/env-sun.svg",
+    "png": {
+      "16": "png/16/env-sun@16.png",
+      "24": "png/24/env-sun@24.png",
+      "32": "png/32/env-sun@32.png",
+      "48": "png/48/env-sun@48.png"
+    }
+  },
+  "env-sky": {
+    "label": "Sky",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/env-sky.svg",
+    "png": {
+      "16": "png/16/env-sky@16.png",
+      "24": "png/24/env-sky@24.png",
+      "32": "png/32/env-sky@32.png",
+      "48": "png/48/env-sky@48.png"
+    }
+  },
+  "env-fog": {
+    "label": "Fog",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/env-fog.svg",
+    "png": {
+      "16": "png/16/env-fog@16.png",
+      "24": "png/24/env-fog@24.png",
+      "32": "png/32/env-fog@32.png",
+      "48": "png/48/env-fog@48.png"
+    }
+  },
+  "env-ambient": {
+    "label": "Ambient light",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/env-ambient.svg",
+    "png": {
+      "16": "png/16/env-ambient@16.png",
+      "24": "png/24/env-ambient@24.png",
+      "32": "png/32/env-ambient@32.png",
+      "48": "png/48/env-ambient@48.png"
+    }
+  },
+  "light-point": {
+    "label": "Point light",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/light-point.svg",
+    "png": {
+      "16": "png/16/light-point@16.png",
+      "24": "png/24/light-point@24.png",
+      "32": "png/32/light-point@32.png",
+      "48": "png/48/light-point@48.png"
+    }
+  },
+  "light-spot": {
+    "label": "Spot light",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/light-spot.svg",
+    "png": {
+      "16": "png/16/light-spot@16.png",
+      "24": "png/24/light-spot@24.png",
+      "32": "png/32/light-spot@32.png",
+      "48": "png/48/light-spot@48.png"
+    }
+  },
+  "light-directional": {
+    "label": "Directional light",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/light-directional.svg",
+    "png": {
+      "16": "png/16/light-directional@16.png",
+      "24": "png/24/light-directional@24.png",
+      "32": "png/32/light-directional@32.png",
+      "48": "png/48/light-directional@48.png"
+    }
+  },
+  "terrain-raise": {
+    "label": "Raise",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/terrain-raise.svg",
+    "png": {
+      "16": "png/16/terrain-raise@16.png",
+      "24": "png/24/terrain-raise@24.png",
+      "32": "png/32/terrain-raise@32.png",
+      "48": "png/48/terrain-raise@48.png"
+    }
+  },
+  "terrain-lower": {
+    "label": "Lower",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/terrain-lower.svg",
+    "png": {
+      "16": "png/16/terrain-lower@16.png",
+      "24": "png/24/terrain-lower@24.png",
+      "32": "png/32/terrain-lower@32.png",
+      "48": "png/48/terrain-lower@48.png"
+    }
+  },
+  "terrain-smooth": {
+    "label": "Smooth",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/terrain-smooth.svg",
+    "png": {
+      "16": "png/16/terrain-smooth@16.png",
+      "24": "png/24/terrain-smooth@24.png",
+      "32": "png/32/terrain-smooth@32.png",
+      "48": "png/48/terrain-smooth@48.png"
+    }
+  },
+  "terrain-flatten": {
+    "label": "Flatten",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/terrain-flatten.svg",
+    "png": {
+      "16": "png/16/terrain-flatten@16.png",
+      "24": "png/24/terrain-flatten@24.png",
+      "32": "png/32/terrain-flatten@32.png",
+      "48": "png/48/terrain-flatten@48.png"
+    }
+  },
+  "terrain-noise": {
+    "label": "Noise",
+    "section": "World and environment",
+    "status": "core",
+    "svg": "svg/terrain-noise.svg",
+    "png": {
+      "16": "png/16/terrain-noise@16.png",
+      "24": "png/24/terrain-noise@24.png",
+      "32": "png/32/terrain-noise@32.png",
+      "48": "png/48/terrain-noise@48.png"
+    }
+  },
+  "env-time-of-day": {
+    "label": "Time of day",
+    "section": "World and environment",
+    "status": "future",
+    "svg": "svg/env-time-of-day.svg",
+    "png": {
+      "16": "png/16/env-time-of-day@16.png",
+      "24": "png/24/env-time-of-day@24.png",
+      "32": "png/32/env-time-of-day@32.png",
+      "48": "png/48/env-time-of-day@48.png"
+    }
+  },
+  "env-weather": {
+    "label": "Weather",
+    "section": "World and environment",
+    "status": "future",
+    "svg": "svg/env-weather.svg",
+    "png": {
+      "16": "png/16/env-weather@16.png",
+      "24": "png/24/env-weather@24.png",
+      "32": "png/32/env-weather@32.png",
+      "48": "png/48/env-weather@48.png"
+    }
+  },
+  "note-note": {
+    "label": "Note",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/note-note.svg",
+    "png": {
+      "16": "png/16/note-note@16.png",
+      "24": "png/24/note-note@24.png",
+      "32": "png/32/note-note@32.png",
+      "48": "png/48/note-note@48.png"
+    }
+  },
+  "note-todo": {
+    "label": "Todo",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/note-todo.svg",
+    "png": {
+      "16": "png/16/note-todo@16.png",
+      "24": "png/24/note-todo@24.png",
+      "32": "png/32/note-todo@32.png",
+      "48": "png/48/note-todo@48.png"
+    }
+  },
+  "note-question": {
+    "label": "Question",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/note-question.svg",
+    "png": {
+      "16": "png/16/note-question@16.png",
+      "24": "png/24/note-question@24.png",
+      "32": "png/32/note-question@32.png",
+      "48": "png/48/note-question@48.png"
+    }
+  },
+  "note-idea": {
+    "label": "Idea",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/note-idea.svg",
+    "png": {
+      "16": "png/16/note-idea@16.png",
+      "24": "png/24/note-idea@24.png",
+      "32": "png/32/note-idea@32.png",
+      "48": "png/48/note-idea@48.png"
+    }
+  },
+  "note-issue": {
+    "label": "Issue",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/note-issue.svg",
+    "png": {
+      "16": "png/16/note-issue@16.png",
+      "24": "png/24/note-issue@24.png",
+      "32": "png/32/note-issue@32.png",
+      "48": "png/48/note-issue@48.png"
+    }
+  },
+  "note-placeholder": {
+    "label": "Placeholder",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/note-placeholder.svg",
+    "png": {
+      "16": "png/16/note-placeholder@16.png",
+      "24": "png/24/note-placeholder@24.png",
+      "32": "png/32/note-placeholder@32.png",
+      "48": "png/48/note-placeholder@48.png"
+    }
+  },
+  "note-done": {
+    "label": "Mark done",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/note-done.svg",
+    "png": {
+      "16": "png/16/note-done@16.png",
+      "24": "png/24/note-done@24.png",
+      "32": "png/32/note-done@32.png",
+      "48": "png/48/note-done@48.png"
+    }
+  },
+  "bp-build": {
+    "label": "Build from blueprint",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/bp-build.svg",
+    "png": {
+      "16": "png/16/bp-build@16.png",
+      "24": "png/24/bp-build@24.png",
+      "32": "png/32/bp-build@32.png",
+      "48": "png/48/bp-build@48.png"
+    }
+  },
+  "bp-rebuild": {
+    "label": "Rebuild blueprints",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/bp-rebuild.svg",
+    "png": {
+      "16": "png/16/bp-rebuild@16.png",
+      "24": "png/24/bp-rebuild@24.png",
+      "32": "png/32/bp-rebuild@32.png",
+      "48": "png/48/bp-rebuild@48.png"
+    }
+  },
+  "bp-watch": {
+    "label": "Watch blueprints",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/bp-watch.svg",
+    "png": {
+      "16": "png/16/bp-watch@16.png",
+      "24": "png/24/bp-watch@24.png",
+      "32": "png/32/bp-watch@32.png",
+      "48": "png/48/bp-watch@48.png"
+    }
+  },
+  "ai-brief": {
+    "label": "Copy AI brief",
+    "section": "Notes and collaboration",
+    "status": "core",
+    "svg": "svg/ai-brief.svg",
+    "png": {
+      "16": "png/16/ai-brief@16.png",
+      "24": "png/24/ai-brief@24.png",
+      "32": "png/32/ai-brief@32.png",
+      "48": "png/48/ai-brief@48.png"
+    }
+  },
+  "ai-ask-sage": {
+    "label": "Ask Sage",
+    "section": "Notes and collaboration",
+    "status": "future",
+    "svg": "svg/ai-ask-sage.svg",
+    "png": {
+      "16": "png/16/ai-ask-sage@16.png",
+      "24": "png/24/ai-ask-sage@24.png",
+      "32": "png/32/ai-ask-sage@32.png",
+      "48": "png/48/ai-ask-sage@48.png"
+    }
+  },
+  "ent-player-start": {
+    "label": "Player start",
+    "section": "Viewport markers",
+    "status": "core",
+    "svg": "markers/svg/ent-player-start.svg",
+    "png": {
+      "64": "markers/png/64/ent-player-start@64.png"
+    }
+  },
+  "ent-vehicle-spawn": {
+    "label": "Vehicle spawn",
+    "section": "Viewport markers",
+    "status": "core",
+    "svg": "markers/svg/ent-vehicle-spawn.svg",
+    "png": {
+      "64": "markers/png/64/ent-vehicle-spawn@64.png"
+    }
+  },
+  "ent-pickup": {
+    "label": "Pickup",
+    "section": "Viewport markers",
+    "status": "core",
+    "svg": "markers/svg/ent-pickup.svg",
+    "png": {
+      "64": "markers/png/64/ent-pickup@64.png"
+    }
+  },
+  "ent-trigger": {
+    "label": "Trigger volume",
+    "section": "Viewport markers",
+    "status": "core",
+    "svg": "markers/svg/ent-trigger.svg",
+    "png": {
+      "64": "markers/png/64/ent-trigger@64.png"
+    }
+  },
+  "ent-enemy": {
+    "label": "Enemy spawn",
+    "section": "Viewport markers",
+    "status": "planned",
+    "svg": "markers/svg/ent-enemy.svg",
+    "png": {
+      "64": "markers/png/64/ent-enemy@64.png"
+    }
+  },
+  "ent-ladder": {
+    "label": "Ladder",
+    "section": "Viewport markers",
+    "status": "planned",
+    "svg": "markers/svg/ent-ladder.svg",
+    "png": {
+      "64": "markers/png/64/ent-ladder@64.png"
+    }
+  },
+  "ent-door": {
+    "label": "Door",
+    "section": "Viewport markers",
+    "status": "planned",
+    "svg": "markers/svg/ent-door.svg",
+    "png": {
+      "64": "markers/png/64/ent-door@64.png"
+    }
+  },
+  "ent-checkpoint": {
+    "label": "Checkpoint",
+    "section": "Viewport markers",
+    "status": "planned",
+    "svg": "markers/svg/ent-checkpoint.svg",
+    "png": {
+      "64": "markers/png/64/ent-checkpoint@64.png"
+    }
+  },
+  "ent-sound": {
+    "label": "Sound emitter",
+    "section": "Viewport markers",
+    "status": "planned",
+    "svg": "markers/svg/ent-sound.svg",
+    "png": {
+      "64": "markers/png/64/ent-sound@64.png"
+    }
+  },
+  "ent-camera": {
+    "label": "Cutscene camera",
+    "section": "Viewport markers",
+    "status": "future",
+    "svg": "markers/svg/ent-camera.svg",
+    "png": {
+      "64": "markers/png/64/ent-camera@64.png"
+    }
+  },
+  "ent-npc": {
+    "label": "NPC",
+    "section": "Viewport markers",
+    "status": "future",
+    "svg": "markers/svg/ent-npc.svg",
+    "png": {
+      "64": "markers/png/64/ent-npc@64.png"
+    }
+  },
+  "ent-boss": {
+    "label": "Boss",
+    "section": "Viewport markers",
+    "status": "future",
+    "svg": "markers/svg/ent-boss.svg",
+    "png": {
+      "64": "markers/png/64/ent-boss@64.png"
+    }
+  },
+  "app-icon": {
+    "label": "BWCK application icon",
+    "section": "Application icon",
+    "status": "bonus",
+    "svg": "app/app-icon.svg",
+    "png": {
+      "256": "app/app-icon.png"
+    }
+  }
+}

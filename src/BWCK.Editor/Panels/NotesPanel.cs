@@ -24,11 +24,11 @@ public sealed class NotesPanel : DockPanel
     {
         _ctx = ctx;
         var bar = new DockPanel { Margin = new Thickness(4) };
-        var add = new Button { Content = "+ Note", Padding = new Thickness(8, 1, 8, 1), ToolTip = "Note tool (O): click to place, drag for an area" };
+        var add = new Button { Content = Icons.Labeled("note-note", "Note"), Padding = new Thickness(8, 1, 8, 1), ToolTip = "Note tool (O): click to place, drag for an area" };
         add.Click += (_, _) => { _ctx.Tools.Note.Options.Kind = NoteKind.Note; _ctx.Tools.SetActive(_ctx.Tools.Note); };
-        var ph = new Button { Content = "+ Placeholder", Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(3, 0, 0, 0), ToolTip = "\"Put something here\": position + facing + what you want" };
+        var ph = new Button { Content = Icons.Labeled("note-placeholder", "Placeholder"), Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(3, 0, 0, 0), ToolTip = "\"Put something here\": position + facing + what you want" };
         ph.Click += (_, _) => { _ctx.Tools.Note.Options.Kind = NoteKind.Placeholder; _ctx.Tools.SetActive(_ctx.Tools.Note); };
-        var done = new Button { Content = "✓ Done", Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(3, 0, 0, 0), ToolTip = "Toggle done on the selected notes" };
+        var done = new Button { Content = Icons.Labeled("note-done", "Done"), Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(3, 0, 0, 0), ToolTip = "Toggle done on the selected notes" };
         done.Click += (_, _) => ToggleDone();
         SetDock(add, Dock.Left); SetDock(ph, Dock.Left); SetDock(done, Dock.Left);
         bar.Children.Add(add); bar.Children.Add(ph); bar.Children.Add(done); bar.Children.Add(_showDone);
@@ -78,14 +78,17 @@ public sealed class NotesPanel : DockPanel
             var brush = new SolidColorBrush(Color.FromRgb((byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255)));
             var sp = new StackPanel { Margin = new Thickness(0, 2, 0, 2), Opacity = n.Done ? 0.5 : 1 };
             var head = new StackPanel { Orientation = Orientation.Horizontal };
-            head.Children.Add(new Border { Width = 8, Height = 8, Background = brush, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
+            // Kind icon (note-note, note-todo, ... note-done); the coloured dot is the fallback.
+            var icon = Icons.Image(n.Done ? "note-done" : "note-" + n.Kind.ToString().ToLowerInvariant(), 16);
+            if (icon != null) { icon.Margin = new Thickness(0, 0, 4, 0); icon.VerticalAlignment = VerticalAlignment.Center; head.Children.Add(icon); }
+            else head.Children.Add(new Border { Width = 8, Height = 8, Background = brush, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
             head.Children.Add(new TextBlock { Text = n.Kind.ToString().ToUpperInvariant(), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = brush, VerticalAlignment = VerticalAlignment.Center });
             if (n.Wants.Length > 0) head.Children.Add(new TextBlock { Text = "  ▶ " + n.Wants, FontWeight = FontWeights.SemiBold });
             if (n.Author.Length > 0) head.Children.Add(new TextBlock { Text = "  · " + n.Author, Foreground = PropertyGrid.LabelBrush });
             if (n.Done) head.Children.Add(new TextBlock { Text = "  ✓", Foreground = Brushes.LightGreen });
             sp.Children.Add(head);
             var text = n.Text.Trim();
-            sp.Children.Add(new TextBlock { Text = text.Length > 0 ? text : $"({n.Name})", TextWrapping = TextWrapping.Wrap, MaxHeight = 48, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(14, 1, 0, 0) });
+            sp.Children.Add(new TextBlock { Text = text.Length > 0 ? text : $"({n.Name})", TextWrapping = TextWrapping.Wrap, MaxHeight = 48, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(20, 1, 0, 0) });
             var item = new ListBoxItem { Content = sp, Tag = n, ToolTip = text.Length > 0 ? text : null };
             _list.Items.Add(item);
             if (_ctx.Doc.Selection.Contains(n)) _list.SelectedItem = item;

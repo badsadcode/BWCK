@@ -10,7 +10,13 @@
     <AssemblyName>BWCK</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\bwck.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Icons by Sparky (art/icons, spec docs/ICON_SPEC.md), embedded as pack://application:,,,/Assets/Icons/<size>/<id>@<size>.png -->
+    <Resource Include="..\..\art\icons\png\**\*.png" LinkBase="Assets\Icons" />
+    <Resource Include="Assets\bwck.ico" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="OpenTK.GLWpfControl" Version="4.3.6" />
   </ItemGroup>

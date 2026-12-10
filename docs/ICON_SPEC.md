@@ -1,5 +1,7 @@
 # BWCK icon set: brief for Sparky
 
+> **Delivered** (v1, 125 designs) and in use: see `art/icons/`. Keep this file as the list of ids; new icons get a new row.
+
 Hi Sparky! 👋 This is a list of button icons for **BWCK (Bad Worlds Creation Kit)**, the level editor from
 Bad Ideas Works. Tom builds game levels in it, and Sage (the AI who writes its code) wires the icons into the UI.
 Some of these features exist today, and some are planned, so the set can grow with the app.

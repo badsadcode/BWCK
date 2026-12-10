@@ -1,7 +1,7 @@
 <Window x:Class="BWCK.Editor.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Bad Worlds Creation Kit" Width="1600" Height="950"
+        Title="Bad Worlds Creation Kit" Width="1600" Height="950" Icon="Assets/bwck.ico"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}"
         Foreground="{StaticResource TextBrush}"

@@ -24,6 +24,10 @@ Studio motto #001: *"Code shall remain understandable to whichever AI inherits t
 - Tool settings are plain classes shown by the reflection `PropertyGrid` — use `[Category]`, `[DisplayName]`,
   `[Description]`, `[Range]`, `[MaterialName]`, `[EntityClass]`, `[AssetPath]`.
 
+- Icons: Sparky's set lives in `art/icons` (ids per `docs/ICON_SPEC.md`); the editor embeds `art/icons/png` and
+  loads them with `Controls.Icons.Image(id, size)` (null if missing, so fall back to text). Tools pick theirs via
+  `Tool.IconId`, menus via `MainWindow.MenuIcons`. New icon? Add it to ICON_SPEC.md and ask Tom to ask Sparky.
+
 ## Working on a level with Tom
 - Read `docs/AI_WORKFLOW.md`. Short version: Tom's notes/placeholders come to you in `<map>.brief.md`
   (or `bwck-cli describe map.bwmap`); you answer with a `*.blueprint.json` (format: `docs/BLUEPRINT.md`) and

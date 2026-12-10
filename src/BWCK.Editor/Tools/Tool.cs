@@ -39,6 +39,8 @@ public abstract class Tool
     public abstract string Name { get; }
     /// <summary>Single key shown in tooltips (the actual binding lives in MainWindow).</summary>
     public abstract string Shortcut { get; }
+    /// <summary>Icon id from docs/ICON_SPEC.md (art/icons). Defaults to "tool-" + lower-case name.</summary>
+    public virtual string IconId => "tool-" + Name.ToLowerInvariant();
     /// <summary>Status bar help text.</summary>
     public abstract string Hint { get; }
 

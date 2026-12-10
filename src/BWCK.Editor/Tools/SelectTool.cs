@@ -20,6 +20,7 @@ public sealed class SelectTool : Tool
 
     public override string Name => Mode switch { GizmoMode.Translate => "Move", GizmoMode.Rotate => "Rotate", GizmoMode.Scale => "Scale", _ => "Select" };
     public override string Shortcut => "Q / W / E / R";
+    public override string IconId => "tool-select"; // Name follows the gizmo mode, the toolbar icon doesn't
     public override string Hint => "Click select · Ctrl toggle · Shift add · drag to move (Shift = vertical in 3D) · W/E/R gizmo · handles resize in 2D views";
 
     /// <summary>Gizmo mode (None = plain select).</summary>
