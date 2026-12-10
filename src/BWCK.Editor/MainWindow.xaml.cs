@@ -43,7 +43,8 @@ public partial class MainWindow : Window
     private readonly Dictionary<Tool, ToggleButton> _toolButtons = new();
     private readonly Dictionary<GizmoMode, ToggleButton> _gizmoButtons = new();
     private readonly List<(string Gesture, string Description)> _shortcutHelp = new();
-    private readonly List<KeyBinding> _bindings = new();
+    // Plain records, not WPF KeyBinding/KeyGesture: those reject single-key shortcuts like "H" or "B".
+    private readonly List<(Key Key, ModifierKeys Modifiers, Action Action)> _bindings = new();
     private MenuItem _recentMenu = new() { Header = "Open _recent" };
 
     private InspectorPanel _inspector = null!;
@@ -233,7 +234,7 @@ public partial class MainWindow : Window
         foreach (var g in gesture.Split(" / "))
         {
             if (!TryParseGesture(g.Trim(), out var key, out var mods)) continue;
-            _bindings.Add(new KeyBinding(new RelayCommand(() => Run(action)), key, mods));
+            _bindings.Add((key, mods, () => Run(action)));
         }
     }
 
@@ -558,7 +559,7 @@ public partial class MainWindow : Window
         {
             if (b.Key == key && b.Modifiers == mods)
             {
-                b.Command.Execute(null);
+                b.Action();
                 e.Handled = true;
                 return;
             }
