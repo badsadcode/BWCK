@@ -10,8 +10,9 @@ public enum GizmoMode { None, Translate, Rotate, Scale }
 public enum GizmoPart { None, AxisX, AxisY, AxisZ, PlaneYZ, PlaneXZ, PlaneXY, Center }
 
 /// <summary>
-/// Drawing and screen-space hit testing of the translate/rotate/scale gizmo (3D viewports).
-/// The gizmo has a constant on-screen size.
+/// Drawing and screen-space hit testing of the translate/rotate/scale gizmo.
+/// The gizmo has a constant on-screen size. In 2D views: rotate passes onlyAxis = the view depth axis (one ring);
+/// move/scale pass skipAxis = the depth axis (two arrows + the view-plane square; the other planes are edge-on).
 /// </summary>
 public static class Gizmo
 {
@@ -35,14 +36,14 @@ public static class Gizmo
 
     public static float WorldLength(ViewportHost vp, Vector3 pivot) => vp.WorldPerPixel(pivot) * ScreenLength;
 
-    public static void Draw(ViewportHost vp, OverlayBatch o, GizmoMode mode, Vector3 pivot, GizmoPart hot, int onlyAxis = -1)
+    public static void Draw(ViewportHost vp, OverlayBatch o, GizmoMode mode, Vector3 pivot, GizmoPart hot, int onlyAxis = -1, int skipAxis = -1)
     {
         if (mode == GizmoMode.None) return;
         float len = WorldLength(vp, pivot);
         float thick = vp.WorldPerPixel(pivot) * 2.5f;
         for (int i = 0; i < 3; i++)
         {
-            if (onlyAxis >= 0 && i != onlyAxis) continue;
+            if ((onlyAxis >= 0 && i != onlyAxis) || i == skipAxis) continue;
             var axis = Axis(i);
             bool isHot = hot == (GizmoPart)((int)GizmoPart.AxisX + i);
             var col = isHot ? Highlight : AxisColors[i];
@@ -75,6 +76,7 @@ public static class Gizmo
         {
             for (int i = 0; i < 3; i++)
             {
+                if (skipAxis >= 0 && i != skipAxis) continue; // edge-on in this 2D view
                 var (a, b) = PlaneAxes(i);
                 var part = (GizmoPart)((int)GizmoPart.PlaneYZ + i);
                 var col = hot == part ? Highlight : AxisColors[i] with { W = 0.55f };
@@ -98,7 +100,7 @@ public static class Gizmo
         _ => (Vector3.UnitX, Vector3.UnitY),
     };
 
-    public static GizmoPart HitTest(ViewportHost vp, GizmoMode mode, Vector3 pivot, Vector2 mouse, int onlyAxis = -1)
+    public static GizmoPart HitTest(ViewportHost vp, GizmoMode mode, Vector3 pivot, Vector2 mouse, int onlyAxis = -1, int skipAxis = -1)
     {
         if (mode == GizmoMode.None) return GizmoPart.None;
         float len = WorldLength(vp, pivot);
@@ -112,6 +114,7 @@ public static class Gizmo
         {
             for (int i = 0; i < 3; i++)
             {
+                if (skipAxis >= 0 && i != skipAxis) continue; // edge-on: its screen quad is degenerate
                 var (a, b) = PlaneAxes(i);
                 float s0 = len * 0.22f, s1 = len * 0.42f;
                 var quad = new[] { pivot + a * s0 + b * s0, pivot + a * s1 + b * s0, pivot + a * s1 + b * s1, pivot + a * s0 + b * s1 }
@@ -125,7 +128,7 @@ public static class Gizmo
         float bestDist = tol;
         for (int i = 0; i < 3; i++)
         {
-            if (onlyAxis >= 0 && i != onlyAxis) continue;
+            if ((onlyAxis >= 0 && i != onlyAxis) || i == skipAxis) continue;
             float d;
             if (mode == GizmoMode.Rotate)
             {

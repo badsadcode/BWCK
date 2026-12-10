@@ -12,7 +12,9 @@ namespace BWCK.Editor.Tools;
 /// Selection + transform tool. Modes: Select (Q), Move (W), Rotate (E), Scale (R).
 ///  * Click to select, Ctrl+click toggle, Shift+click add, drag empty space for a marquee.
 ///  * Drag a selected object to move it (3D: on the ground plane, hold Shift for vertical).
-///  * 3D viewports show a gizmo for the current mode. 2D viewports show resize handles.
+///  * Every viewport shows a gizmo for the current mode (2D: only the axes in the view plane);
+///    2D viewports also show resize handles on the selection outline.
+///  * 2D views pick like wireframe: smallest object under the cursor wins, click again to cycle (Pick2D).
 /// </summary>
 public sealed class SelectTool : Tool
 {
@@ -21,7 +23,7 @@ public sealed class SelectTool : Tool
     public override string Name => Mode switch { GizmoMode.Translate => "Move", GizmoMode.Rotate => "Rotate", GizmoMode.Scale => "Scale", _ => "Select" };
     public override string Shortcut => "Q / W / E / R";
     public override string IconId => "tool-select"; // Name follows the gizmo mode, the toolbar icon doesn't
-    public override string Hint => "Click select · Ctrl toggle · Shift add · drag to move (Shift = vertical in 3D) · W/E/R gizmo · handles resize in 2D views";
+    public override string Hint => "Click select · Ctrl toggle · Shift add · drag to move (Shift = vertical in 3D) · W/E/R gizmo · 2D: click again to pick the object behind, handles resize";
 
     /// <summary>Gizmo mode (None = plain select).</summary>
     public GizmoMode Mode { get; set; } = GizmoMode.Translate;
@@ -39,6 +41,8 @@ public sealed class SelectTool : Tool
     private int _hx, _hy; // resize handle (-1, 0, 1 along view right/up)
     private float _startAngle;
     private Vector3 _planeNormal;
+    private bool _pickOnRelease;      // 2D: pressed inside the selection; drag = move it, click = re-pick
+    private Vector2? _lastPickPos;    // 2D: where the last pick click was (clicking there again cycles)
 
     public override bool IsBusy => _drag != Drag.None;
 
@@ -46,6 +50,7 @@ public sealed class SelectTool : Tool
 
     public override bool MouseDown(ViewportMouse e)
     {
+        _pickOnRelease = false;
         _startMouse = _mouse = e.Position;
         _dragViewport = e.Viewport;
         var sel = Doc.Selection;
@@ -54,7 +59,7 @@ public sealed class SelectTool : Tool
         if (sel.Count > 0 && GizmoVisible(e.Viewport))
         {
             var pivot = CurrentPivot();
-            var part = Gizmo.HitTest(e.Viewport, Mode, pivot, e.Position, GizmoAxisFilter(e.Viewport));
+            var part = HitGizmo(e.Viewport, pivot, e.Position);
             if (part != GizmoPart.None) { BeginGizmo(e, part, pivot); return true; }
         }
         // 2) resize handles (2D)
@@ -64,26 +69,88 @@ public sealed class SelectTool : Tool
             if (h != null) { BeginResize(e, h.Value.X, h.Value.Y); return true; }
         }
         // 3) pick
-        var hit = Picking.Raycast(Doc, e.Ray);
-        if (hit is { } hh)
+        if (e.Is2D)
         {
-            var node = hh.Node;
-            if (e.Ctrl) { sel.Toggle(node); Ctx.Redraw(); return false; }
-            if (e.Shift && !sel.Contains(node)) sel.Add(new[] { node });
-            else if (!sel.Contains(node)) sel.Set(node);
-            if (e.ClickCount == 2 && node.Parent is GroupNode or EntityNode && node.Parent != Doc.Scene.Root)
+            // 2D views are wireframe, so a wall in front of an object must not hide it (see Pick2D).
+            // Pressing inside the selection's outline drags the selection; a click there (no drag) re-picks.
+            _startWorld = e.Ray.Origin;
+            if (!e.Ctrl && !e.Shift && e.ClickCount == 1 && InsideSelection(e))
             {
-                sel.Set(node.Parent); // double-click selects the owning group/entity
-                return false;
+                _drag = Drag.Pending;
+                _pickOnRelease = true;
+                return true;
             }
+            var node2D = Pick2D(e, click: true);
+            if (node2D != null)
+            {
+                if (SelectPicked(e, node2D)) return false;
+                _drag = Drag.Pending;
+                return true;
+            }
+        }
+        else if (Picking.Raycast(Doc, e.Ray) is { } hh)
+        {
+            if (SelectPicked(e, hh.Node)) return false;
             _drag = Drag.Pending;
-            _startWorld = e.Is2D ? e.Ray.Origin : hh.Point;
+            _startWorld = hh.Point;
             return true;
         }
         // 4) marquee
         if (!e.Ctrl && !e.Shift) sel.Clear();
         _drag = Drag.Marquee;
         return true;
+    }
+
+    /// <summary>Applies a click on a node to the selection. True if the click is fully handled (no drag).</summary>
+    private bool SelectPicked(ViewportMouse e, SceneNode node)
+    {
+        var sel = Doc.Selection;
+        if (e.Ctrl) { sel.Toggle(node); Ctx.Redraw(); return true; }
+        if (e.Shift && !sel.Contains(node)) sel.Add(new[] { node });
+        else if (!sel.Contains(node)) sel.Set(node);
+        if (e.ClickCount == 2 && node.Parent is GroupNode or EntityNode && node.Parent != Doc.Scene.Root)
+        {
+            sel.Set(node.Parent); // double-click selects the owning group/entity
+            return true;
+        }
+        return false;
+    }
+
+    private bool InsideSelection(ViewportMouse e)
+    {
+        if (Doc.Selection.Count == 0) return false;
+        var r = ScreenRect(e.Viewport, Doc.Selection.WorldBounds());
+        return r is { } rr && e.Position.X >= rr.Min.X && e.Position.X <= rr.Max.X && e.Position.Y >= rr.Min.Y && e.Position.Y <= rr.Max.Y;
+    }
+
+    /// <summary>
+    /// Picking for the wireframe 2D views: of everything under the cursor (through the whole depth), the object
+    /// with the smallest on-screen outline wins, so a crate inside a room beats the room's walls and the ground.
+    /// Clicking again at the same spot cycles to the next object (bigger / behind). Double-click keeps the
+    /// current pick so it can climb to the owning group.
+    /// </summary>
+    private SceneNode? Pick2D(ViewportMouse e, bool click)
+    {
+        var hits = new List<(SceneNode Node, float Area)>();
+        foreach (var node in Doc.Scene.AllNodes())
+        {
+            if (!node.IsEffectivelyVisible || node.IsEffectivelyLocked) continue;
+            if (Picking.RaycastNode(Doc, node, e.Ray) == null) continue;
+            var r = ScreenRect(e.Viewport, node.HierarchyBounds());
+            hits.Add((node, r is { } rr ? (rr.Max.X - rr.Min.X) * (rr.Max.Y - rr.Min.Y) : float.MaxValue));
+        }
+        if (hits.Count == 0) { if (click) _lastPickPos = null; return null; }
+        var order = hits.OrderBy(h => h.Area).Select(h => h.Node).ToList();
+        if (!click) return order[0];
+
+        bool samePlace = _lastPickPos is { } lp && Vector2.Distance(lp, e.Position) < 4;
+        _lastPickPos = e.Position;
+        int current = Doc.Selection.Primary is { } p ? order.IndexOf(p) : -1;
+        int k = current >= 0 && e.ClickCount >= 2 ? current
+              : current >= 0 && samePlace ? (current + 1) % order.Count
+              : 0;
+        if (order.Count > 1) Ctx.Status($"{order[k].Name} · {k + 1} of {order.Count} here, click again for the next");
+        return order[k];
     }
 
     public override void MouseMove(ViewportMouse e)
@@ -115,9 +182,15 @@ public sealed class SelectTool : Tool
             case Drag.Marquee:
                 FinishMarquee(e);
                 break;
+            case Drag.Pending when _pickOnRelease:
+                // A click (not a drag) inside the selection: pick what's under the cursor instead.
+                if (Pick2D(e, click: true) is { } node) Doc.Selection.Set(node); else Doc.Selection.Clear();
+                Ctx.Redraw();
+                break;
         }
         _edit = null;
         _drag = Drag.None;
+        _pickOnRelease = false;
         _initial.Clear();
     }
 
@@ -126,6 +199,7 @@ public sealed class SelectTool : Tool
         if (_edit != null && !_edit.IsFinished) _edit.Cancel();
         _edit = null;
         _drag = Drag.None;
+        _pickOnRelease = false;
         _initial.Clear();
     }
 
@@ -168,8 +242,8 @@ public sealed class SelectTool : Tool
         var old = Ctx.Hovered;
         var oldPart = _hotPart;
         _hotPart = Doc.Selection.Count > 0 && GizmoVisible(e.Viewport)
-            ? Gizmo.HitTest(e.Viewport, Mode, CurrentPivot(), e.Position, GizmoAxisFilter(e.Viewport)) : GizmoPart.None;
-        Ctx.Hovered = _hotPart == GizmoPart.None ? Picking.Raycast(Doc, e.Ray)?.Node : null;
+            ? HitGizmo(e.Viewport, CurrentPivot(), e.Position) : GizmoPart.None;
+        Ctx.Hovered = _hotPart != GizmoPart.None ? null : e.Is2D ? Pick2D(e, click: false) : Picking.Raycast(Doc, e.Ray)?.Node;
         if (old != Ctx.Hovered || oldPart != _hotPart) Ctx.Redraw();
     }
 
@@ -216,6 +290,7 @@ public sealed class SelectTool : Tool
     {
         Capture("Move");
         _drag = Drag.Move;
+        _pickOnRelease = false;
         _planeNormal = Vector3.UnitY;
     }
 
@@ -457,8 +532,18 @@ public sealed class SelectTool : Tool
 
     // ======================================================================= drawing
 
-    private bool GizmoVisible(ViewportHost vp) => Mode != GizmoMode.None && (!vp.Camera.IsOrtho || Mode == GizmoMode.Rotate);
-    private static int GizmoAxisFilter(ViewportHost vp) => vp.Camera.IsOrtho ? vp.Camera.DepthAxis : -1;
+    private bool GizmoVisible(ViewportHost vp) => Mode != GizmoMode.None;
+
+    /// <summary>Axis filters for the gizmo: 3D shows all; 2D rotate shows only the ring around the view depth
+    /// axis, 2D move/scale show everything except the depth axis (it points into the screen).</summary>
+    private (int Only, int Skip) GizmoAxes(ViewportHost vp) =>
+        !vp.Camera.IsOrtho ? (-1, -1) : Mode == GizmoMode.Rotate ? (vp.Camera.DepthAxis, -1) : (-1, vp.Camera.DepthAxis);
+
+    private GizmoPart HitGizmo(ViewportHost vp, Vector3 pivot, Vector2 mouse)
+    {
+        var (only, skip) = GizmoAxes(vp);
+        return Gizmo.HitTest(vp, Mode, pivot, mouse, only, skip);
+    }
 
     private Vector3 CurrentPivot()
     {
@@ -479,7 +564,11 @@ public sealed class SelectTool : Tool
             o.Line(p0, p1, c, true); o.Line(p1, p2, c, true); o.Line(p2, p3, c, true); o.Line(p3, p0, c, true);
         }
         if (sel.Count == 0) return;
-        if (GizmoVisible(vp)) Gizmo.Draw(vp, o, Mode, CurrentPivot(), _drag == Drag.Gizmo ? _part : _hotPart, GizmoAxisFilter(vp));
+        if (GizmoVisible(vp))
+        {
+            var (only, skip) = GizmoAxes(vp);
+            Gizmo.Draw(vp, o, Mode, CurrentPivot(), _drag == Drag.Gizmo ? _part : _hotPart, only, skip);
+        }
         if (vp.Camera.IsOrtho && Mode != GizmoMode.Rotate)
         {
             var bounds = sel.WorldBounds();
