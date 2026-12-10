@@ -40,4 +40,10 @@ Studio motto #001: *"Code shall remain understandable to whichever AI inherits t
   used by games: never change it, change the fork. Read `src/BWCK.Generator/README.md` first. BWCK glue lives
   in `Bwck/` (`LevelGenerator`, `GeneratorSettings`, `BlueprintGenerator`); tests in `GeneratorTests` (incl. a
   seal check of the hollow shell).
+- Joining levels: `Blueprints/Connect.cs` (corridor route/shell/stairs, door carve, teleporter pair; tests in
+  `ConnectTests`) is used by the editor's `ConnectTool` (J). Second generated levels go beside the first via
+  `LevelGenerator.PlaceBeside`.
+- Performance: `SceneRenderer.Batches.cs` merges static brushes per parent into one mesh (keyed by member
+  revisions/transforms; selected brushes stay out of batches); `ViewportHost.NeedsFrame` skips redraws when nothing
+  changed: if you add view state that affects drawing, put it in `StateKey()` or call `ViewportHost.RequestRedrawAll()`.
 - `NoteNode` is editor-only: the exporter skips it, and `MapDescriber` lists notes first.

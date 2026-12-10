@@ -17,6 +17,10 @@ Rough priority order. Bad ideas welcome.
 - [x] Built-in level generator (fork of NoorLevel): File ▸ Generate level…, `"generated"` blueprint item, `bwck-cli generate`
 - [ ] Generator: make it ours: BWCK entity classes per game, material sets per arch style, per-room regenerate,
       modular generation (generate *into* a hand-drawn outline), outdoor presets with terrain
+- [x] Big levels: batched static brushes, on-demand viewport redraw, outliner auto-collapse, summarized brief
+- [x] Connect tool (J): corridor (with stairs/ramp, doorways cut) or teleporter pair between two parts of a level
+- [ ] Big levels, next: frustum culling per batch, picking via hierarchy bounds, a virtualized outliner,
+      a `connect` blueprint item (corridor between two named rooms)
 
 ## Later
 - [ ] Layers (visibility/lock sets) and a "current layer" for new objects

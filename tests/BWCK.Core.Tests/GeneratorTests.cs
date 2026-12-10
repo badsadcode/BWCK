@@ -116,4 +116,17 @@ public class GeneratorTests
 
         Assert.Throws<BlueprintException>(() => BlueprintBuilder.Apply(new Scene(), """{ "items": [ { "type": "generated", "flavour": "spicy" } ] }"""));
     }
+
+    [Fact]
+    public void SecondLevelGoesBesideTheFirst()
+    {
+        var scene = new Scene();
+        var a = LevelGenerator.GenerateGroup(new GeneratorSettings { Preset = GenPreset.Compact, Seed = 1 }, scene);
+        scene.Root.AddChild(a);
+        var b = LevelGenerator.GenerateGroup(new GeneratorSettings { Preset = GenPreset.Compact, Seed = 2 }, scene);
+        LevelGenerator.PlaceBeside(b, scene, 16);
+        var ba = LevelGenerator.BrushBounds(a); var bb = LevelGenerator.BrushBounds(b);
+        Assert.InRange(bb.Min.X - ba.Max.X, 15, 17);
+        Assert.InRange(MathF.Abs(bb.Min.Y - ba.Min.Y), 0, 0.25f);
+    }
 }

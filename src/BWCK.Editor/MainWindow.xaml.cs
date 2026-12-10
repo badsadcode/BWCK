@@ -1037,7 +1037,13 @@ public partial class MainWindow : Window
             var old = replace != null ? scene.AllNodes().FirstOrDefault(n => n.Id == replace) : null;
             SceneNode parent = old?.Parent ?? scene.Root;
             int index = old != null ? parent.Children.IndexOf(old) : -1;
-            if (old != null) tx.Remove(old);
+            if (old != null)
+            {
+                // Same spot as the one it replaces (Tom may have moved it next to another level).
+                group.Position = old.Position; group.Rotation = old.Rotation; group.Scale = old.Scale;
+                tx.Remove(old);
+            }
+            else BWCK.Generator.Bwck.LevelGenerator.PlaceBeside(group, scene);   // next to what's there, ready to Connect (J)
             tx.Add(group, parent, index);
         }, ChangeKind.Nodes | ChangeKind.Structure | ChangeKind.Settings);
         if (group == null) return null;

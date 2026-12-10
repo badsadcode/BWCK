@@ -18,6 +18,10 @@ public sealed class OutlinerPanel : DockPanel
     private readonly ListBox _list = new() { SelectionMode = SelectionMode.Extended, BorderThickness = new Thickness(0) };
     private readonly TextBox _filter = new() { Margin = new Thickness(4), ToolTip = "Filter by name, type or tag" };
     private readonly HashSet<Guid> _collapsed = new();
+    /// <summary>Groups we've shown before. A group seen for the first time with many children starts collapsed:
+    /// every row is a handful of WPF elements, and a generated level has thousands of brushes.</summary>
+    private readonly HashSet<Guid> _seen = new();
+    private const int AutoCollapseChildren = 12;
     private readonly List<Row> _rows = new();
     private bool _syncing;
     private Point _dragStart;
@@ -109,6 +113,7 @@ public sealed class OutlinerPanel : DockPanel
             foreach (var c in node.Children) AddRows(c, 0, filter);
             return;
         }
+        if (node.Children.Count >= AutoCollapseChildren && _seen.Add(node.Id)) _collapsed.Add(node.Id);
         _rows.Add(MakeRow(node, depth, node.Children.Count > 0));
         if (!_collapsed.Contains(node.Id))
             foreach (var c in node.Children) AddRows(c, depth + 1, filter);

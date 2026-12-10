@@ -84,6 +84,11 @@ File ▸ Generate level… (preset, seed, dials; Generate again replaces the las
 item, or `bwck-cli generate dungeon 7 level.bwmap Storeys=2`. The result is plain brushes grouped per room,
 so the round trip above works on it unchanged: generate, unlink/tweak, `diff`.
 
+Several levels in one map: untick "Replace the last generated level" and each new one lands 16 m east of
+what's there, as its own group. Join them with the Connect tool (J): a corridor between two walls (doorways
+cut, stairs or ramp for height changes) or a `teleporter` → `teleport_destination` pair (`target`/`targetname`).
+In the brief, big groups show up as one summary line per room ("14 brushes (Floor ×4, Wall ×8…)").
+
 ## 6. Code-driven levels
 
 When a game's level is generated in code, export it from the game as a blueprint, or have Sage write one

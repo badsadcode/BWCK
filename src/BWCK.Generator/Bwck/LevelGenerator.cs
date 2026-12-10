@@ -95,6 +95,28 @@ public static class LevelGenerator
     /// <summary>Generates and converts in one go; adds the materials it uses to <paramref name="scene"/>.</summary>
     public static GroupNode GenerateGroup(GeneratorSettings s, Scene scene) => ToGroup(Generate(s), s, scene);
 
+    /// <summary>World bounds of the brushes under <paramref name="node"/> (empty if none).</summary>
+    public static Bounds BrushBounds(SceneNode node)
+    {
+        var b = Bounds.Empty;
+        foreach (var brush in node.SelfAndDescendants().OfType<BrushNode>()) b.Encapsulate(brush.WorldBounds());
+        return b;
+    }
+
+    /// <summary>
+    /// Moves a new (not yet added) level group so it sits east (+X) of everything already in the scene, <paramref name="gap"/>
+    /// metres away, with its floor at the same height and its middle lined up in Z. Two generated levels side by side
+    /// are then ready to be joined with the Connect tool. Does nothing in an empty scene.
+    /// </summary>
+    public static void PlaceBeside(GroupNode group, Scene scene, float gap = 16f)
+    {
+        var existing = BrushBounds(scene.Root);
+        var mine = BrushBounds(group);
+        if (existing.IsEmpty || mine.IsEmpty) return;
+        var shift = new Vector3(existing.Max.X + gap - mine.Min.X, existing.Min.Y - mine.Min.Y, existing.Center.Z - mine.Center.Z);
+        group.Position += new Vector3(MathF.Round(shift.X), MathF.Round(shift.Y * 4) / 4, MathF.Round(shift.Z));
+    }
+
     // ------------------------------------------------------------------ materials
 
     /// <summary>Generator surface roles → BWCK materials (dev-grid colours, so it reads as a blockout).</summary>

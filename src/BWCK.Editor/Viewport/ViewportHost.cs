@@ -126,6 +126,20 @@ public sealed class ViewportHost : UserControl
         };
         Unloaded += (_, _) => CompositionTarget.Rendering -= OnCompositionRendering;
 
+        // Anything that can change what any viewport shows asks all of them to repaint (see NeedsFrame).
+        _ctx.Doc.Changed += _ => RequestRedrawAll();
+        _ctx.Doc.Selection.Changed += RequestRedrawAll;
+        _ctx.SettingsChanged += RequestRedrawAll;
+        _ctx.ToolChanged += RequestRedrawAll;
+        _ctx.RedrawRequested += RequestRedrawAll;
+        PreviewMouseMove += (_, _) => RequestRedrawAll();
+        PreviewMouseDown += (_, _) => RequestRedrawAll();
+        PreviewMouseUp += (_, _) => RequestRedrawAll();
+        PreviewMouseWheel += (_, _) => RequestRedrawAll();
+        PreviewKeyDown += (_, _) => RequestRedrawAll();
+        PreviewKeyUp += (_, _) => RequestRedrawAll();
+        SizeChanged += (_, _) => RequestRedrawAll();
+
         _gl.MouseDown += OnMouseDown;
         _gl.MouseMove += OnMouseMove;
         _gl.MouseUp += OnMouseUp;
@@ -190,11 +204,45 @@ public sealed class ViewportHost : UserControl
     /// collapsed, e.g. when another viewport is maximized.</summary>
     private void OnCompositionRendering(object? sender, EventArgs e)
     {
-        if (_renderer != null && IsVisible) _gl.InvalidateVisual();
+        if (_renderer == null || !IsVisible) return;
+        if (!NeedsFrame()) return;
+        _gl.InvalidateVisual();
+    }
+
+    // ---- On-demand redraw: big levels are expensive to draw, so an idle viewport doesn't repaint 60 times a
+    // second. It repaints when something it shows may have changed (document, selection, settings, tool, input,
+    // camera, size, hover), continuously while playing / flying / orbiting / a tool drags, and once a second anyway
+    // as a safety net for anything not covered here.
+
+    private static int s_redrawVersion;
+    /// <summary>Asks every viewport to repaint on the next frame.</summary>
+    public static void RequestRedrawAll() => s_redrawVersion++;
+    private int _renderedVersion = -1;
+    private int _renderedKey;
+    private DateTime _lastRendered;
+
+    private bool NeedsFrame()
+    {
+        if (_play != null || _camAction != CamAction.None) return true;
+        if (_ctx.Tools.Active.IsBusy) return true;
+        if (_renderedVersion != s_redrawVersion || StateKey() != _renderedKey) return true;
+        return (DateTime.UtcNow - _lastRendered).TotalSeconds > 1.0;
+    }
+
+    private int StateKey()
+    {
+        var h = new HashCode();
+        h.Add(Camera.View); h.Add(Camera.IsOrtho); h.Add(Camera.OrthoHalfHeight);
+        h.Add(_gl.ActualWidth); h.Add(_gl.ActualHeight);
+        h.Add(Settings.Mode); h.Add(Settings.ShowGrid); h.Add(Settings.ShowHelpers); h.Add(Settings.ShowVolumes); h.Add(Settings.Shadows);
+        h.Add(_ctx.Hovered); h.Add(_ctx.GridSize); h.Add(Active == this);
+        return h.ToHashCode();
     }
 
     private DateTime _lastFrame = DateTime.UtcNow;
     private double _fpsAccum; private int _fpsFrames; private double _fps;
+    /// <summary>CPU time of a frame (smoothed). Shown instead of fps: idle viewports don't repaint, so fps says little.</summary>
+    private double _frameMs;
 
     private void OnRender(TimeSpan delta)
     {
@@ -220,15 +268,21 @@ public sealed class ViewportHost : UserControl
         Settings.Hovered = _ctx.Hovered;
         Settings.GameView = _play != null;
 
+        _renderedVersion = s_redrawVersion;
+        _renderedKey = StateKey();
+        _lastRendered = now;
+
         _overlay.Clear();
         if (_play == null) _ctx.Tools.Active.DrawOverlay(this, _overlay);
         else if (_play is DriveController dc) DrawCar(dc);
 
         int w = _gl.FrameBufferWidth, h = _gl.FrameBufferHeight;
         if (w <= 0 || h <= 0) return;
+        var renderClock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             _renderer.Render(_ctx.Doc.Scene, Camera, w, h, Settings, _overlay);
+            _frameMs = _frameMs * 0.8 + renderClock.Elapsed.TotalMilliseconds * 0.2;
         }
         catch (Exception ex)
         {
@@ -236,12 +290,10 @@ public sealed class ViewportHost : UserControl
             return;
         }
         UpdateNoteLabels();
-        if (_fpsFrames == 0)
-        {
-            _stats.Text = _play != null ? $"{_fps:0} fps" :
-                Camera.IsOrtho ? $"zoom {Camera.OrthoHalfHeight * 2:0.#} m   grid {_ctx.GridSize} m   {_fps:0} fps"
-                               : $"{_renderer.LastTriangles:N0} tris   {_renderer.LastDrawCalls} draws   {_fps:0} fps   fly {_flySpeed:0} m/s";
-        }
+        // On-demand frames are rare enough to refresh the stats every time.
+        _stats.Text = _play != null ? $"{_fps:0} fps" :
+            Camera.IsOrtho ? $"zoom {Camera.OrthoHalfHeight * 2:0.#} m   grid {_ctx.GridSize} m   {_frameMs:0.0} ms"
+                           : $"{_renderer.LastTriangles:N0} tris   {_renderer.LastDrawCalls} draws   {_frameMs:0.0} ms   fly {_flySpeed:0} m/s";
     }
 
     /// <summary>

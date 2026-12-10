@@ -75,7 +75,10 @@ Status: ✅ exists in the app today · 🔜 planned soon · 💡 future idea.
 | `tool-terrain` | Terrain (T) | Sculpt the ground | Rolling hill silhouette with a brush circle | ✅ |
 | `tool-path` | Path / road (P) | Draw roads and waypoint paths | Curvy line with dots (nodes) | ✅ |
 | `tool-note` | Note (O) | Drop a note or placeholder for Sage | Map pin with a speech bubble or folded corner | ✅ |
-| `tool-vertex` | Vertex edit | Drag corners and edges of brushes | Cube wireframe with fat corner dots | 🔜 |
+| `tool-vertex` | Vertex edit (V) | Drag corners and edges of brushes | Cube wireframe with fat corner dots | ✅ |
+| `tool-connect` | Connect (J) | Join two rooms or two generated levels with a corridor or a teleporter | Two small room squares linked by a bent corridor, a door gap at each end | 🆕 needed |
+| `connect-corridor` | Connect ▸ Corridor | Connect tool mode: build a corridor | Bent tube / corridor with stairs in the middle | 💡 |
+| `connect-teleporter` | Connect ▸ Teleporter | Connect tool mode: teleporter pair | Two rings (pads) with a dotted arc between them | 💡 |
 | `tool-measure` | Measure | Measure distances and heights | Ruler / tape with arrows | 🔜 |
 | `tool-prefab` | Prefab | Place reusable groups | Stacked boxes with a link chain | 🔜 |
 | `tool-scatter` | Scatter | Paint trees and rocks onto terrain | Spray can or brush dropping small tree/rock dots | 🔜 |
@@ -240,6 +243,8 @@ entity's colour, and a white glyph inside.
 | `ent-door` | Door | Door | 🔜 |
 | `ent-checkpoint` | Checkpoint | Flag | 🔜 |
 | `ent-sound` | Sound emitter | Speaker with waves | 🔜 |
+| `ent-teleporter` | Teleporter | Glowing ring / portal swirl, cyan | 💡 |
+| `ent-teleport-dest` | Teleport destination | Figure with a down arrow, cyan | 💡 |
 | `ent-camera` | Cutscene camera | Film camera | 💡 |
 | `ent-npc` | NPC | Figure with speech bubble | 💡 |
 | `ent-boss` | Boss | Crown on a skull 👑 (Tom's mega boss needs one) | 💡 |

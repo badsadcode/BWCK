@@ -81,10 +81,11 @@ public sealed class ToolBox
     public PathTool Path { get; }
     public NoteTool Note { get; }
     public VertexTool Vertex { get; }
+    public ConnectTool Connect { get; }
 
     public Tool Active { get; private set; }
 
-    public IReadOnlyList<Tool> All => new Tool[] { Select, Brush, Vertex, Surface, Clip, Entity, Light, Terrain, Path, Note };
+    public IReadOnlyList<Tool> All => new Tool[] { Select, Brush, Vertex, Surface, Clip, Entity, Light, Terrain, Path, Note, Connect };
 
     public ToolBox(EditorContext ctx)
     {
@@ -99,6 +100,7 @@ public sealed class ToolBox
         Path = new PathTool(ctx);
         Note = new NoteTool(ctx);
         Vertex = new VertexTool(ctx);
+        Connect = new ConnectTool(ctx);
         Active = Select;
     }
 

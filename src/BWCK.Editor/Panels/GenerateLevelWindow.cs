@@ -22,7 +22,7 @@ public sealed class GenerateLevelWindow : Window
     private readonly Func<Level, GeneratorSettings, Guid?, Guid?> _insert;
     private readonly TextBlock _status = new() { Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
     private readonly Button _generate, _newSeed;
-    private readonly CheckBox _replace = new() { Content = "Replace the last generated level", IsChecked = true, Margin = new Thickness(0, 6, 0, 0) };
+    private readonly CheckBox _replace = new() { Content = "Replace the last generated level (untick: add another one next to it)", IsChecked = true, Margin = new Thickness(0, 6, 0, 0) };
     private readonly PropertyGrid _grid = new();
     private Guid? _lastGroup;
     private bool _busy;

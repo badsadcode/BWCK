@@ -64,7 +64,14 @@ public static class MapDescriber
 
         var lights = nodes.OfType<LightNode>().ToList();
         sb.AppendLine().AppendLine($"## Lights ({lights.Count})");
-        foreach (var l in lights)
+        if (lights.Count > 40)
+        {
+            // A generated level has hundreds: summarise by kind, position omitted (see the layout for where).
+            sb.AppendLine("_Many lights: summarised by kind._");
+            foreach (var g in lights.GroupBy(l => (l.Type, l.Name, Hex: l.Color.ToHex(), l.Intensity, l.Range)).OrderByDescending(g => g.Count()))
+                sb.AppendLine($"- {g.Count()} × {g.Key.Type} \"{g.Key.Name}\" color {g.Key.Hex} intensity {N(g.Key.Intensity)} range {N(g.Key.Range)}");
+        }
+        else foreach (var l in lights)
             sb.AppendLine($"- {l.Type} \"{l.Name}\" at {V(l.WorldPosition)} color {l.Color.ToHex()} intensity {N(l.Intensity)}" +
                           (l.Type != LightType.Directional ? $" range {N(l.Range)}" : "") + (l.Type == LightType.Spot ? $" angle {N(l.SpotAngle)}° dir {V(l.WorldDirection)}" : "") + Hidden(l));
 
@@ -141,14 +148,28 @@ public static class MapDescriber
             var blueprint = n.Properties.TryGetValue(BlueprintBuilder.IdProperty, out var id) ? $" [blueprint \"{id}\"]" : "";
             sb.AppendLine($"{indent}- {(n is EntityNode e ? $"entity {e.ClassName}" : "group")} \"{n.Name}\"{blueprint}{(hb.IsEmpty ? "" : " " + Box(hb))}{(brushes > 0 ? $", {brushes} brushes" : "")}{Hidden(n)}");
             var kids = n.Children.Where(c => c is not NoteNode).ToList();
-            bool summarize = depth >= 2 || kids.Count > 6 && kids.All(c => c is BrushNode);
-            if (summarize)
+            if (depth >= 2)
             {
                 var mats = kids.OfType<BrushNode>().SelectMany(b => b.Brush.Faces.Select(f => f.Material)).Distinct().Take(4);
                 if (kids.Count > 0) sb.AppendLine($"{indent}  - ({kids.Count} children; materials: {string.Join(", ", mats)})");
                 return;
             }
-            foreach (var c in kids) Outline(sb, c, depth + 1);
+            // Many brushes (a generated room has hundreds) or lights: one summary line each, the rest one by one.
+            var brushKids = kids.OfType<BrushNode>().ToList();
+            var lightKids = kids.OfType<LightNode>().ToList();
+            bool manyBrushes = brushKids.Count > 6, manyLights = lightKids.Count > 3;
+            if (manyBrushes)
+            {
+                var names = brushKids.GroupBy(b => b.Name).OrderByDescending(g => g.Count()).Take(5).Select(g => $"{g.Key} ×{g.Count()}");
+                var mats = brushKids.SelectMany(b => b.Brush.Faces.Select(f => f.Material)).Distinct().Take(5);
+                sb.AppendLine($"{indent}  - {brushKids.Count} brushes ({string.Join(", ", names)}); materials: {string.Join(", ", mats)}");
+            }
+            if (manyLights) sb.AppendLine($"{indent}  - {lightKids.Count} lights");
+            foreach (var c in kids)
+            {
+                if (manyBrushes && c is BrushNode || manyLights && c is LightNode) continue;
+                Outline(sb, c, depth + 1);
+            }
             return;
         }
         switch (n)

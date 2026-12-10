@@ -43,7 +43,7 @@ public sealed class RenderSettings
 /// It renders the map roughly the way a game would (sun + punctual lights, shadows, sky, fog) — a preview,
 /// not a promise of what any specific engine will show.
 /// </summary>
-public sealed class SceneRenderer : IDisposable
+public sealed partial class SceneRenderer : IDisposable
 {
     private sealed class CachedMesh
     {
@@ -123,10 +123,12 @@ public sealed class SceneRenderer : IDisposable
         _currentIsOrtho = cam.IsOrtho;
         bool lit = !wire && settings.Mode == ViewMode.Lit;
         var visible = CollectVisible(scene, settings);
+        var selectedSet = settings.Selection as ISet<SceneNode> ?? new HashSet<SceneNode>(settings.Selection);
+        var meshNodes = PrepareBatches(visible, selectedSet); // visible minus the brushes drawn through batches
 
         // ---- shadow pass
         bool shadows = lit && env.SunEnabled && env.SunShadows && settings.Shadows;
-        if (shadows) RenderShadowMap(scene, cam, visible);
+        if (shadows) RenderShadowMap(scene, cam, meshNodes);
 
         // ---- main pass
         GL.BindFramebuffer(FramebufferTarget.Framebuffer, targetFbo);
@@ -155,8 +157,8 @@ public sealed class SceneRenderer : IDisposable
             _helpers.Clear();
         }
 
-        if (wire) DrawWireframe(scene, visible, view, proj, settings, cam);
-        else DrawShaded(scene, visible, cam, view, proj, settings, lit, shadows);
+        if (wire) DrawWireframe(scene, meshNodes, view, proj, settings, cam);
+        else DrawShaded(scene, meshNodes, cam, view, proj, settings, lit, shadows);
 
         if (!cam.IsOrtho && settings.ShowGrid && !settings.GameView) Build3DGrid(cam, settings.GridSize);
         if (!settings.GameView) BuildHelpers(scene, visible, settings, cam, width, height);
@@ -235,6 +237,16 @@ public sealed class SceneRenderer : IDisposable
             {
                 var (color, tex, dev, emissive) = ResolveMaterial(scene, r.Source, node);
                 var item = new DrawItem(mesh, r, world, color, tex, dev, emissive, tint, dist);
+                (color.W < 0.999f ? transparent : opaque).Add(item);
+            }
+        }
+        foreach (var b in _frameBatches)
+        {
+            float dist = Vector3.Distance(cam.Position, b.Bounds.Center);
+            foreach (var r in b.Mesh!.Ranges)
+            {
+                var (color, tex, dev, emissive) = ResolveMaterial(scene, r.Source, b.First);
+                var item = new DrawItem(b.Mesh, r, Matrix4x4.Identity, color, tex, dev, emissive, b.Selected ? 0.22f : 0f, dist);
                 (color.W < 0.999f ? transparent : opaque).Add(item);
             }
         }
@@ -365,6 +377,7 @@ public sealed class SceneRenderer : IDisposable
         // Fit an orthographic box around the area in front of the camera (or the whole scene if small).
         var sceneBounds = Bounds.Empty;
         foreach (var n in visible) if (n is BrushNode or ModelNode or TerrainNode) sceneBounds.Encapsulate(n.WorldBounds());
+        foreach (var b in _frameBatches) sceneBounds.Encapsulate(b.Bounds);
         if (sceneBounds.IsEmpty) { _lightVP = Matrix4x4.Identity; return; }
         float radius = MathF.Min(sceneBounds.Size.Length() * 0.5f, 90f);
         var center = sceneBounds.Size.Length() * 0.5f <= 90f ? sceneBounds.Center : cam.Position + cam.Forward * radius * 0.6f;
@@ -400,6 +413,8 @@ public sealed class SceneRenderer : IDisposable
             p.Set("uModel", world);
             mesh.DrawAll();
         }
+        p.Set("uModel", Matrix4x4.Identity);
+        foreach (var b in _frameBatches) b.Mesh!.DrawAll();
         GL.Disable(EnableCap.PolygonOffsetFill);
     }
 
@@ -453,12 +468,15 @@ public sealed class SceneRenderer : IDisposable
         p.Set("uProj", proj);
         // In 2D views depth doesn't matter: everything is visible, selection drawn last on top.
         GL.Disable(EnableCap.DepthTest);
+        var plain = WireColor(new BrushNode());
+        foreach (var b in _frameBatches) if (!b.Selected) DrawBatchEdges(p, b, plain);
         foreach (var node in visible)
         {
             if (IsSelectedOrChildOfSelected(node, selected)) continue;
             DrawNodeWire(p, node, WireColor(node));
         }
         var sel = new Vector4(1f, 0.42f, 0.16f, 1f);
+        foreach (var b in _frameBatches) if (b.Selected) DrawBatchEdges(p, b, sel);
         foreach (var node in visible)
             if (IsSelectedOrChildOfSelected(node, selected)) DrawNodeWire(p, node, sel);
         GL.Enable(EnableCap.DepthTest);
@@ -515,9 +533,20 @@ public sealed class SceneRenderer : IDisposable
         p.Use();
         p.Set("uView", view);
         p.Set("uProj", proj);
+        var drawnBatches = new HashSet<Batch>();
         foreach (var node in selected.SelectMany(s => s.SelfAndDescendants()).OfType<BrushNode>())
         {
             if (!node.IsEffectivelyVisible) continue;
+            if (node.Parent != null && _batchByParent.TryGetValue(node.Parent, out var batch) && !selected.Contains(node))
+            {
+                // Inside a selected group that is drawn as a batch: one draw for the whole batch.
+                if (!drawnBatches.Add(batch) || batch.Edges == null) continue;
+                p.Set("uModel", Matrix4x4.Identity);
+                GL.BindVertexArray(batch.Edges.Vao);
+                p.Set("uColor", new Vector4(1f, 0.5f, 0.15f, 1f));
+                GL.DrawElements(PrimitiveType.Lines, batch.Edges.IndexCount, DrawElementsType.UnsignedInt, 0);
+                continue;
+            }
             var edges = GetBrushEdges(node);
             if (edges == null) continue;
             p.Set("uModel", node.WorldMatrix);
@@ -557,6 +586,7 @@ public sealed class SceneRenderer : IDisposable
         if (!settings.ShowHelpers) return;
         foreach (var node in visible)
         {
+            if (node is GroupNode || node is BrushNode && node != settings.Hovered) continue; // nothing to draw (cheap skip for big levels)
             bool sel = IsSelectedOrChildOfSelected(node, selected);
             bool hover = node == settings.Hovered && !sel;
             var m = node.WorldMatrix;
@@ -875,6 +905,7 @@ public sealed class SceneRenderer : IDisposable
     private void EvictUnused()
     {
         if (_frame % 120 != 0) return;
+        EvictBatches();
         foreach (var key in _nodeMeshes.Where(kv => _frame - kv.Value.LastFrame > 240).Select(kv => kv.Key).ToList())
         {
             _nodeMeshes[key].Mesh?.Dispose();
@@ -893,6 +924,7 @@ public sealed class SceneRenderer : IDisposable
         if (!_initialized) return;
         foreach (var c in _nodeMeshes.Values) { c.Mesh?.Dispose(); c.EdgeMesh?.Dispose(); }
         foreach (var c in _modelMeshes.Values) c.Mesh?.Dispose();
+        DisposeBatches();
         foreach (var t in _textures.Values) if (t != 0) GL.DeleteTexture(t);
         _lit?.Dispose(); _depth?.Dispose(); _color?.Dispose(); _flat?.Dispose(); _sky?.Dispose();
         _dyn?.Dispose();
