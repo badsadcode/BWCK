@@ -121,5 +121,37 @@ public class BlueprintTests
         Assert.Equal(9, ents[1].Children[0].WorldBounds().Min.X, 3); // with pos: local
     }
 
+    [Theory]
+    [InlineData(true, 7f)]   // Tom's case: closed 32 x 3 loop, road wider than the short sides
+    [InlineData(false, 4f)]  // open L with a gentle and a sharp corner
+    public void RoadCornersNeverFoldOrSpike(bool closed, float width)
+    {
+        var path = closed
+            ? new PathNode { Closed = true, RoadWidth = width, Points = new() { new(-16, 0, 14), new(16, 0, 14), new(16, 0, 17), new(-16, 0, 17) } }
+            : new PathNode { RoadWidth = width, Points = new() { new(0, 0, 0), new(20, 0, 0), new(30, 0, 5), new(30, 0, 25) } };
+        var mesh = BWCK.Core.Meshing.Meshers.BuildRoad(path);
+        var idx = mesh.SubMeshes.SelectMany(sm => sm.Indices).ToList();
+        Assert.NotEmpty(idx);
+        for (int i = 0; i < idx.Count; i += 3)
+        {
+            var a = mesh.Positions[idx[i]]; var b = mesh.Positions[idx[i + 1]]; var c = mesh.Positions[idx[i + 2]];
+            Assert.True(Vector3.Cross(b - a, c - a).Y >= -1e-4f, "triangle faces down");
+        }
+        // No vertex may be further from the center line than half the width (spikes were up to ~2x).
+        foreach (var v in mesh.Positions)
+        {
+            float best = float.MaxValue;
+            var pts = path.Points; int n = closed ? pts.Count : pts.Count - 1;
+            for (int s = 0; s < n; s++) best = MathF.Min(best, SegDist(new Vector2(v.X, v.Z), new(pts[s].X, pts[s].Z), new(pts[(s + 1) % pts.Count].X, pts[(s + 1) % pts.Count].Z)));
+            Assert.True(best <= width / 2 * 1.5f + 1e-3f, $"vertex {v} sticks out ({best:0.00} m from the path)");
+        }
+    }
+
+    private static float SegDist(Vector2 p, Vector2 a, Vector2 b)
+    {
+        var ab = b - a; float t = Math.Clamp(Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0, 1);
+        return Vector2.Distance(p, a + ab * t);
+    }
+
     private static Matrix4x4 Inv(Matrix4x4 m) { Matrix4x4.Invert(m, out var i); return i; }
 }

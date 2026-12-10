@@ -90,43 +90,105 @@ public static class Meshers
         return mesh;
     }
 
-    /// <summary>Flat road strip along a path (local space). Empty mesh if RoadWidth is 0 or fewer than 2 points.</summary>
+    /// <summary>
+    /// Flat road along a path (local space). Empty mesh if RoadWidth is 0 or fewer than 2 points.
+    /// Each segment is a quad. A corner gets a proper miter (the road keeps its full width) when the miter fits
+    /// inside both segments. Otherwise, for sharp turns or short segments compared to the width, the segments keep
+    /// square ends and the outer side of the corner is filled with a rounded fan, so the edges never fold over.
+    /// </summary>
     public static MeshData BuildRoad(PathNode path)
     {
         var mesh = new MeshData();
-        var pts = path.Points;
+        var pts = path.Points.Select(p => p).ToList();
         if (path.RoadWidth <= 0 || pts.Count < 2) return mesh;
+        // Drop repeated points: they have no direction.
+        for (int k = pts.Count - 1; k > 0; k--) if (Flat(pts[k] - pts[k - 1]).LengthSquared() < 1e-6f) pts.RemoveAt(k);
+        bool closed = path.Closed && pts.Count >= 3;
+        if (closed && Flat(pts[^1] - pts[0]).LengthSquared() < 1e-6f) pts.RemoveAt(pts.Count - 1);
+        if (pts.Count < 2) return mesh;
+
         var sub = mesh.GetOrAddSubMesh(path.RoadMaterial);
-        int count = pts.Count + (path.Closed ? 1 : 0);
-        float half = path.RoadWidth * 0.5f, dist = 0;
-        for (int i = 0; i < count; i++)
+        float half = path.RoadWidth * 0.5f, width = path.RoadWidth;
+        var lift = new Vector3(0, 0.02f, 0);
+        int segCount = closed ? pts.Count : pts.Count - 1;
+
+        Vector3 SegDir(int s) => Vector3.Normalize(Flat(pts[(s + 1) % pts.Count] - pts[s]));
+        float SegLen(int s) => Flat(pts[(s + 1) % pts.Count] - pts[s]).Length();
+        static Vector3 Side(Vector3 dir) => Vector3.Cross(Vector3.UnitY, dir); // perpendicular, horizontal; triangle winding is fixed in Tri()
+
+        // Per joint (point index): miter offset, or null when the joint needs a round fill instead.
+        var miter = new Vector3?[pts.Count];
+        for (int k = 0; k < pts.Count; k++)
         {
-            var p = pts[i % pts.Count];
-            var prev = pts[(i - 1 + pts.Count) % pts.Count];
-            var next = pts[(i + 1) % pts.Count];
-            Vector3 dir;
-            if (!path.Closed && i == 0) dir = next - p;
-            else if (!path.Closed && i == pts.Count - 1) dir = p - prev;
-            else dir = Vector3.Normalize(next - p) + Vector3.Normalize(p - prev);
-            dir.Y = 0;
-            if (dir.LengthSquared() < 1e-8f) dir = Vector3.UnitZ;
-            dir = Vector3.Normalize(dir);
-            var side = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, dir)) * half;
-            if (i > 0) dist += Vector3.Distance(p, prev);
-            var lift = new Vector3(0, 0.02f, 0);
-            mesh.AddVertex(p - side + lift, Vector3.UnitY, new Vector2(0, dist / path.RoadWidth));
-            mesh.AddVertex(p + side + lift, Vector3.UnitY, new Vector2(1, dist / path.RoadWidth));
-            if (i > 0)
+            bool endpoint = !closed && (k == 0 || k == pts.Count - 1);
+            if (endpoint) { miter[k] = Side(k == 0 ? SegDir(0) : SegDir(pts.Count - 2)) * half; continue; }
+            int sIn = (k - 1 + pts.Count) % pts.Count, sOut = k;
+            Vector3 dIn = SegDir(sIn), dOut = SegDir(sOut);
+            float cos = Math.Clamp(Vector3.Dot(dIn, dOut), -1f, 1f);
+            float halfAngle = MathF.Acos(cos) * 0.5f;            // half the turn angle
+            float inset = half * MathF.Tan(halfAngle);            // how far the miter reaches along each segment
+            if (cos > 0.2f && inset <= 0.5f * MathF.Min(SegLen(sIn), SegLen(sOut)))
             {
-                int b = i * 2;
-                // Make the strip face up regardless of direction.
-                var e1 = mesh.Positions[b - 1] - mesh.Positions[b - 2];
-                var e2 = mesh.Positions[b] - mesh.Positions[b - 2];
-                bool up = Vector3.Cross(e1, e2).Y > 0;
-                if (up) sub.Indices.AddRange(new[] { b - 2, b - 1, b, b, b - 1, b + 1 });
-                else sub.Indices.AddRange(new[] { b - 2, b, b - 1, b, b + 1, b - 1 });
+                var bis = Vector3.Normalize(Side(dIn) + Side(dOut));
+                miter[k] = bis * (half / MathF.Cos(halfAngle));
+            }
+        }
+
+        void Tri(int a, int b, int c)
+        {
+            var n = Vector3.Cross(mesh.Positions[b] - mesh.Positions[a], mesh.Positions[c] - mesh.Positions[a]);
+            if (n.Y >= 0) sub.Indices.AddRange(new[] { a, b, c }); else sub.Indices.AddRange(new[] { a, c, b });
+        }
+        int V(Vector3 pos, float u, float v) { mesh.AddVertex(pos + lift, Vector3.UnitY, new Vector2(u, v)); return mesh.Positions.Count - 1; }
+
+        float dist = 0;
+        for (int s = 0; s < segCount; s++)
+        {
+            int ka = s, kb = (s + 1) % pts.Count;
+            var a = pts[ka]; var b = pts[kb];
+            var side = Side(SegDir(s)) * half;
+            var offA = miter[ka] ?? side;
+            var offB = miter[kb] ?? side;
+            float len = SegLen(s), v0 = dist / width, v1 = (dist + len) / width;
+            int al = V(a - offA, 0, v0), ar = V(a + offA, 1, v0), bl = V(b - offB, 0, v1), br = V(b + offB, 1, v1);
+            Tri(al, ar, bl); Tri(bl, ar, br);
+            dist += len;
+
+            // Round fill at the joint after this segment (the outer side of the turn).
+            bool hasNext = closed || s < segCount - 1;
+            if (hasNext && miter[kb] == null)
+            {
+                var dIn = SegDir(s); var dOut = SegDir((s + 1) % segCount);
+                float turn = Vector3.Cross(dIn, dOut).Y;             // sign: which way the road turns
+                var from = Side(dIn) * half * (turn > 0 ? -1 : 1);    // outer edge of the incoming segment
+                var to = Side(dOut) * half * (turn > 0 ? -1 : 1);     // outer edge of the outgoing segment
+                float angle = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(from), Vector3.Normalize(to)), -1f, 1f));
+                int steps = Math.Max(1, (int)MathF.Ceiling(angle / (MathF.PI / 12)));  // 15 degree steps
+                float u = turn > 0 ? 0 : 1, vj = dist / width;
+                int center = V(b, 0.5f, vj), prev = V(b + from, u, vj);
+                for (int t = 1; t <= steps; t++)
+                {
+                    var dir = Slerp(from, to, t / (float)steps);
+                    int cur = V(b + dir, u, vj);
+                    Tri(center, prev, cur);
+                    prev = cur;
+                }
             }
         }
         return mesh;
+    }
+
+    private static Vector3 Flat(Vector3 v) => new(v.X, 0, v.Z);
+
+    /// <summary>Rotates <paramref name="a"/> toward <paramref name="b"/> (same length, horizontal) by fraction t.</summary>
+    private static Vector3 Slerp(Vector3 a, Vector3 b, float t)
+    {
+        float len = a.Length();
+        float a0 = MathF.Atan2(a.Z, a.X), a1 = MathF.Atan2(b.Z, b.X);
+        float d = a1 - a0;
+        while (d > MathF.PI) d -= 2 * MathF.PI;
+        while (d < -MathF.PI) d += 2 * MathF.PI;
+        float ang = a0 + d * t;
+        return new Vector3(MathF.Cos(ang) * len, 0, MathF.Sin(ang) * len);
     }
 }
