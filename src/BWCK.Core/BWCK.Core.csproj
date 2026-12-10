@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine-agnostic map model: geometry, CSG, scene graph, serialization, undo, preview physics.
+       No UI, no GPU, no third-party dependencies. Cross-platform and unit tested. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>BWCK.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

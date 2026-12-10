@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- File formats: model import (glTF/GLB/OBJ) and map export (glTF + JSON sidecar). Cross-platform. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>BWCK.IO</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SharpGLTF.Toolkit" Version="1.0.7" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BWCK.Core\BWCK.Core.csproj" />
+  </ItemGroup>
+</Project>
