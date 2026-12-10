@@ -376,7 +376,7 @@ public class PropertyGrid : UserControl
     // ======================================================================= helpers
 
     private static object Convert(Type t, double d) =>
-        t == typeof(int) ? (int)Math.Round(d) : t == typeof(float) ? (float)d : d;
+        t == typeof(int) ? (object)(int)Math.Round(d) : t == typeof(float) ? (object)(float)d : d; // casts to object: otherwise C# unifies the branches to double
 
     private static string Format(object? v) => v switch
     {

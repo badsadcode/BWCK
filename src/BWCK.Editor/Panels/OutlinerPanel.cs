@@ -30,6 +30,7 @@ public sealed class OutlinerPanel : DockPanel
         public required TextBlock Eye;
         public required TextBlock Lock;
         public required TextBlock Label;
+        public required TextBlock Type;
     }
 
     private static readonly Brush DimBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x84, 0x8C));
@@ -147,7 +148,7 @@ public sealed class OutlinerPanel : DockPanel
         panel.Children.Add(type);
         var item = new ListBoxItem { Content = panel, Tag = node, Padding = new Thickness(2, 1, 2, 1) };
         _list.Items.Add(item);
-        var row = new Row { Node = node, Item = item, Eye = eye, Lock = lk, Label = label };
+        var row = new Row { Node = node, Item = item, Eye = eye, Lock = lk, Label = label, Type = type };
         UpdateRow(row);
         return row;
     }
@@ -160,6 +161,8 @@ public sealed class OutlinerPanel : DockPanel
         r.Lock.Foreground = r.Node.Locked ? TextBrush : DimBrush;
         r.Label.Foreground = r.Node.Visible ? TextBrush : DimBrush;
         if (r.Label.Text != r.Node.Name) r.Label.Text = r.Node.Name;
+        var typeText = "  " + InspectorPanel.TypeLabel(r.Node);
+        if (r.Type.Text != typeText) r.Type.Text = typeText;
     }
 
     private void UpdateFlags()
