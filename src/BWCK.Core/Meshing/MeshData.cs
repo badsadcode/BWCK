@@ -3,6 +3,9 @@ using BWCK.Core.Geometry;
 
 namespace BWCK.Core.Meshing;
 
+/// <summary>How a model material uses alpha (mirrors glTF alphaMode).</summary>
+public enum MeshAlphaMode { Opaque, Mask, Blend }
+
 /// <summary>Material carried by imported model meshes (brushes reference scene materials by name instead).</summary>
 public sealed class MeshMaterial
 {
@@ -17,7 +20,17 @@ public sealed class MeshMaterial
     public float Metallic { get; set; }
     public Vector3 Emissive { get; set; }
     public bool DoubleSided { get; set; }
-    public bool AlphaBlend { get; set; }
+    /// <summary>glTF alpha mode. Opaque ignores alpha; Mask discards pixels below <see cref="AlphaCutoff"/>
+    /// (foliage, fences: crisp and depth-correct); Blend is real transparency (sorted, no depth writes).</summary>
+    public MeshAlphaMode AlphaMode { get; set; }
+    /// <summary>Mask threshold (glTF alphaCutoff, default 0.5).</summary>
+    public float AlphaCutoff { get; set; } = 0.5f;
+    /// <summary>Shorthand for <c>AlphaMode == Blend</c> (OBJ "d"/"Tr" &lt; 1 sets it).</summary>
+    public bool AlphaBlend
+    {
+        get => AlphaMode == MeshAlphaMode.Blend;
+        set => AlphaMode = value ? MeshAlphaMode.Blend : AlphaMode == MeshAlphaMode.Blend ? MeshAlphaMode.Opaque : AlphaMode;
+    }
 
     /// <summary>Stable key for texture caches.</summary>
     public string? TextureKey => TexturePath ?? (TextureBytes != null ? $"embedded:{Name}:{TextureBytes.Length}:{TextureBytes.Take(64).Aggregate(17, (h, b) => h * 31 + b)}" : null);

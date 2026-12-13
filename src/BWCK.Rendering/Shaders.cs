@@ -38,6 +38,8 @@ internal static class Shaders
         out vec4 FragColor;
 
         uniform vec4 uBaseColor;      // linear rgb + alpha
+        uniform int uAlphaMode;       // 0 opaque, 1 mask, 2 blend
+        uniform float uAlphaCutoff;
         uniform sampler2D uTex;
         uniform bool uUseTex;
         uniform bool uDevGrid;
@@ -87,6 +89,9 @@ internal static class Shaders
                 vec4 t = texture(uTex, vUv);
                 albedo *= vec4(pow(t.rgb, vec3(2.2)), t.a);   // textures are sRGB
             }
+            // glTF alpha modes: 0 opaque (alpha ignored), 1 mask (cut out below the cutoff), 2 blend.
+            if (uAlphaMode == 1) { if (albedo.a < uAlphaCutoff) discard; albedo.a = 1.0; }
+            else if (uAlphaMode == 0) albedo.a = 1.0;
             if (uDevGrid) {
                 float checker = mod(floor(vUv.x) + floor(vUv.y), 2.0);
                 albedo.rgb *= mix(0.82, 1.0, checker);
@@ -149,14 +154,19 @@ internal static class Shaders
     public const string DepthVertex = """
         #version 330 core
         layout(location = 0) in vec3 aPos;
+        layout(location = 2) in vec2 aUv;
         uniform mat4 uModel;
         uniform mat4 uLightVP;
-        void main() { gl_Position = uLightVP * uModel * vec4(aPos, 1.0); }
+        out vec2 vUv;
+        void main() { vUv = aUv; gl_Position = uLightVP * uModel * vec4(aPos, 1.0); }
         """;
 
     public const string DepthFragment = """
         #version 330 core
-        void main() { }
+        in vec2 vUv;
+        uniform sampler2D uTex;
+        uniform float uAlphaCutoff;   // > 0: masked material, cut out like the lit pass
+        void main() { if (uAlphaCutoff > 0.0 && texture(uTex, vUv).a < uAlphaCutoff) discard; }
         """;
 
     /// <summary>Flat colored lines/triangles (grid, gizmos, wireframes, icons).</summary>

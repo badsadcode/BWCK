@@ -54,6 +54,37 @@ public class GeometryTests
     }
 
     [Fact]
+    public void Subtract_TexturedCutter_CopiesMaterialAndUv()
+    {
+        var block = BrushPrimitives.Box(new Vector3d(-2, -2, -2), new Vector3d(2, 2, 2), "grass");
+        var cutter = BrushPrimitives.Box(new Vector3d(-1, 0, -1), new Vector3d(1, 3, 1), "tiles"); // pool from the top
+        foreach (var f in cutter.Faces) f.Uv = new UvParams { ScaleU = 0.25f, ScaleV = 0.25f, Rotation = 15 };
+        var pieces = Csg.Subtract(block, cutter);
+        var walls = pieces.SelectMany(p => p.Faces).Where(f => f.Material == "tiles").ToList();
+        Assert.NotEmpty(walls);
+        Assert.All(walls, f => { Assert.Equal(0.25f, f.Uv.ScaleU); Assert.Equal(15f, f.Uv.Rotation); });
+    }
+
+    [Fact]
+    public void Subtract_UntexturedCutter_InheritsTheBlocksMainSurface()
+    {
+        // Mostly stone, grass on top: the hole's walls get stone (the material with the most area).
+        var block = BrushPrimitives.Box(new Vector3d(-2, -2, -2), new Vector3d(2, 2, 2), "stone");
+        var top = block.Faces.First(f => f.Plane.Normal.Y > 0.9);
+        top.Material = "grass";
+        foreach (var f in block.Faces.Where(f => f.Material == "stone")) f.Uv = new UvParams { ScaleU = 2, ScaleV = 2 };
+        var cutter = BrushPrimitives.Box(new Vector3d(-1, 0, -1), new Vector3d(1, 3, 1), MaterialDef.DefaultName);
+        var pieces = Csg.Subtract(block, cutter);
+        var faces = pieces.SelectMany(p => p.Faces).ToList();
+        Assert.DoesNotContain(faces, f => f.Material == MaterialDef.DefaultName);
+        // The pool floor and walls (cap faces from the cutter) are stone with the stone UVs.
+        var poolFloor = pieces.SelectMany(p => p.Faces.Select((f, i) => (f, poly: p.Polygons[i])))
+            .Where(x => x.poly.Count >= 3 && x.f.Plane.Normal.Y > 0.9 && Math.Abs(x.poly[0].Y) < 1e-6).Select(x => x.f).ToList();
+        Assert.NotEmpty(poolFloor);
+        Assert.All(poolFloor, f => { Assert.Equal("stone", f.Material); Assert.Equal(2f, f.Uv.ScaleU); });
+    }
+
+    [Fact]
     public void Subtract_NonOverlapping_ReturnsOriginal()
     {
         var a = UnitBox();

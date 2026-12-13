@@ -69,7 +69,12 @@ public static class ModelImporter
 
     private static MeshMaterial ConvertMaterial(Material mat)
     {
-        var mm = new MeshMaterial { Name = mat.Name ?? $"material_{mat.LogicalIndex}", DoubleSided = mat.DoubleSided, AlphaBlend = mat.Alpha == AlphaMode.BLEND };
+        var mm = new MeshMaterial
+        {
+            Name = mat.Name ?? $"material_{mat.LogicalIndex}", DoubleSided = mat.DoubleSided,
+            AlphaMode = mat.Alpha switch { AlphaMode.MASK => MeshAlphaMode.Mask, AlphaMode.BLEND => MeshAlphaMode.Blend, _ => MeshAlphaMode.Opaque },
+            AlphaCutoff = mat.AlphaCutoff,
+        };
         var baseColor = mat.FindChannel("BaseColor") ?? mat.FindChannel("Diffuse");
         if (baseColor is { } bc)
         {

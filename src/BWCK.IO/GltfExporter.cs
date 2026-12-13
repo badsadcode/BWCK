@@ -335,7 +335,8 @@ public sealed class GltfExporter
         if (m.TextureBytes != null) mb.WithBaseColor(new SharpGLTF.Memory.MemoryImage(m.TextureBytes), m.BaseColor);
         else if (m.TexturePath != null && File.Exists(m.TexturePath)) mb.WithBaseColor(new SharpGLTF.Memory.MemoryImage(m.TexturePath), m.BaseColor);
         else mb.WithBaseColor(m.BaseColor);
-        if (m.AlphaBlend) mb.WithAlpha(SharpGLTF.Materials.AlphaMode.BLEND);
+        if (m.AlphaMode == MeshAlphaMode.Blend) mb.WithAlpha(SharpGLTF.Materials.AlphaMode.BLEND);
+        else if (m.AlphaMode == MeshAlphaMode.Mask) mb.WithAlpha(SharpGLTF.Materials.AlphaMode.MASK, m.AlphaCutoff);
         if (m.DoubleSided) mb.WithDoubleSide(true);
         if (m.Emissive != Vector3.Zero) mb.WithEmissive(m.Emissive);
         _modelMaterials[m] = mb;

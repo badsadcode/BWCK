@@ -216,10 +216,22 @@ public sealed partial class SceneRenderer : IDisposable
         public readonly Vector3 Emissive;
         public readonly float Tint;
         public readonly float Distance;
-        public DrawItem(GpuMesh mesh, GpuMesh.Range range, Matrix4x4 world, Vector4 color, int texture, bool devGrid, Vector3 emissive, float tint, float distance)
+        public readonly MeshAlphaMode Alpha;
+        public readonly float Cutoff;
+        public DrawItem(GpuMesh mesh, GpuMesh.Range range, Matrix4x4 world, in SurfaceInfo s, float tint, float distance)
         {
-            Mesh = mesh; Range = range; World = world; Color = color; Texture = texture; DevGrid = devGrid; Emissive = emissive; Tint = tint; Distance = distance;
+            Mesh = mesh; Range = range; World = world; Color = s.Color; Texture = s.Texture; DevGrid = s.DevGrid; Emissive = s.Emissive;
+            Alpha = s.Alpha; Cutoff = s.Cutoff; Tint = tint; Distance = distance;
         }
+        public bool IsTransparent => Alpha == MeshAlphaMode.Blend;
+    }
+
+    /// <summary>How a mesh range is shaded: resolved from a model material or the map's material library.</summary>
+    private readonly record struct SurfaceInfo(Vector4 Color, int Texture, bool DevGrid, Vector3 Emissive, MeshAlphaMode Alpha, float Cutoff)
+    {
+        /// <summary>Scene materials: blended when not fully opaque, otherwise opaque (texture alpha ignored).</summary>
+        public static SurfaceInfo Scene(Vector4 color, int texture, bool devGrid, Vector3 emissive) =>
+            new(color, texture, devGrid, emissive, color.W < 0.999f ? MeshAlphaMode.Blend : MeshAlphaMode.Opaque, 0);
     }
 
     private void DrawShaded(Scene scene, List<SceneNode> visible, Camera cam, Matrix4x4 view, Matrix4x4 proj, RenderSettings settings, bool lit, bool shadows)
@@ -237,9 +249,8 @@ public sealed partial class SceneRenderer : IDisposable
             float dist = Vector3.Distance(cam.Position, world.Translation);
             foreach (var r in mesh.Ranges)
             {
-                var (color, tex, dev, emissive) = ResolveMaterial(scene, r.Source, node);
-                var item = new DrawItem(mesh, r, world, color, tex, dev, emissive, tint, dist);
-                (color.W < 0.999f ? transparent : opaque).Add(item);
+                var item = new DrawItem(mesh, r, world, ResolveMaterial(scene, r.Source, node), tint, dist);
+                (item.IsTransparent ? transparent : opaque).Add(item);
             }
         }
         foreach (var b in _frameBatches)
@@ -247,9 +258,8 @@ public sealed partial class SceneRenderer : IDisposable
             float dist = Vector3.Distance(cam.Position, b.Bounds.Center);
             foreach (var r in b.Mesh!.Ranges)
             {
-                var (color, tex, dev, emissive) = ResolveMaterial(scene, r.Source, b.First);
-                var item = new DrawItem(b.Mesh, r, Matrix4x4.Identity, color, tex, dev, emissive, b.Selected ? 0.22f : 0f, dist);
-                (color.W < 0.999f ? transparent : opaque).Add(item);
+                var item = new DrawItem(b.Mesh, r, Matrix4x4.Identity, ResolveMaterial(scene, r.Source, b.First), b.Selected ? 0.22f : 0f, dist);
+                (item.IsTransparent ? transparent : opaque).Add(item);
             }
         }
 
@@ -308,6 +318,8 @@ public sealed partial class SceneRenderer : IDisposable
         p.Set("uDevGrid", it.DevGrid);
         p.Set("uEmissive", it.Emissive);
         p.Set("uTintAmount", it.Tint);
+        p.Set("uAlphaMode", (int)it.Alpha);
+        p.Set("uAlphaCutoff", it.Cutoff);
         GL.BindTexture(TextureTarget.Texture2D, it.Texture);
         GL.BindVertexArray(it.Mesh.Vao);
         it.Mesh.DrawRange(it.Range);
@@ -315,7 +327,7 @@ public sealed partial class SceneRenderer : IDisposable
         LastTriangles += it.Range.Count / 3;
     }
 
-    private (Vector4 Color, int Texture, bool DevGrid, Vector3 Emissive) ResolveMaterial(Scene scene, SubMesh sub, SceneNode node)
+    private SurfaceInfo ResolveMaterial(Scene scene, SubMesh sub, SceneNode node)
     {
         if (sub.Material != null)
         {
@@ -324,15 +336,16 @@ public sealed partial class SceneRenderer : IDisposable
             if (m.TextureKey != null) tex = GetTexture(m.TextureKey, () => m.TextureBytes != null ? _assets.DecodeImage(m.TextureBytes) : _assets.LoadImage(m.TexturePath!));
             var c = m.BaseColor;
             if (node is ModelNode mn && !mn.Tint.Equals(ColorRgb.White)) c *= new Vector4(mn.Tint.ToLinear(), 1);
-            return (c, tex, false, m.Emissive);
+            // glTF: OPAQUE ignores alpha, MASK cuts out at the cutoff, BLEND is transparency.
+            return new SurfaceInfo(c, tex, false, m.Emissive, m.AlphaMode, m.AlphaMode == MeshAlphaMode.Mask ? m.AlphaCutoff : 0);
         }
 
         if (node is BrushNode b)
         {
             switch (b.Role)
             {
-                case BrushRole.Trigger: return (new Vector4(ColorRgb.Parse("#c050ff").ToLinear(), 0.16f), 0, true, Vector3.Zero);
-                case BrushRole.CollisionOnly: return (new Vector4(ColorRgb.Parse("#ff5050").ToLinear(), 0.2f), 0, true, Vector3.Zero);
+                case BrushRole.Trigger: return SurfaceInfo.Scene(new Vector4(ColorRgb.Parse("#c050ff").ToLinear(), 0.16f), 0, true, Vector3.Zero);
+                case BrushRole.CollisionOnly: return SurfaceInfo.Scene(new Vector4(ColorRgb.Parse("#ff5050").ToLinear(), 0.2f), 0, true, Vector3.Zero);
             }
         }
         var def = scene.MaterialOrDefault(sub.MaterialName);
@@ -345,7 +358,7 @@ public sealed partial class SceneRenderer : IDisposable
         float alpha = def.Opacity;
         if (node is BrushNode { Role: BrushRole.Liquid }) alpha = MathF.Min(alpha, 0.65f);
         var lin = def.Color.ToLinear();
-        return (new Vector4(lin, alpha), t, def.DevGrid && t == 0, lin * def.Emission * 0.5f);
+        return SurfaceInfo.Scene(new Vector4(lin, alpha), t, def.DevGrid && t == 0, lin * def.Emission * 0.5f);
     }
 
     private void UploadLights(ShaderProgram p, List<SceneNode> visible, Camera cam, bool lit)
@@ -405,6 +418,8 @@ public sealed partial class SceneRenderer : IDisposable
         var p = _depth!;
         p.Use();
         p.Set("uLightVP", _lightVP);
+        p.Set("uTex", 0);
+        GL.ActiveTexture(TextureUnit.Texture0);
         foreach (var node in visible)
         {
             if (node is BrushNode { Role: not (BrushRole.Solid or BrushRole.VisualOnly) }) continue;
@@ -413,8 +428,19 @@ public sealed partial class SceneRenderer : IDisposable
             var (mesh, world) = GetNodeMesh(node);
             if (mesh == null) continue;
             p.Set("uModel", world);
-            mesh.DrawAll();
+            if (node is not ModelNode) { p.Set("uAlphaCutoff", 0f); mesh.DrawAll(); continue; }
+            // Models: masked materials (foliage) cast cut-out shadows, so draw per range.
+            GL.BindVertexArray(mesh.Vao);
+            foreach (var r in mesh.Ranges)
+            {
+                var s = r.Source.Material is { AlphaMode: MeshAlphaMode.Mask } ? ResolveMaterial(scene, r.Source, node) : default;
+                bool cut = s.Alpha == MeshAlphaMode.Mask && s.Texture != 0;
+                p.Set("uAlphaCutoff", cut ? s.Cutoff : 0f);
+                GL.BindTexture(TextureTarget.Texture2D, cut ? s.Texture : 0);
+                mesh.DrawRange(r);
+            }
         }
+        p.Set("uAlphaCutoff", 0f);
         p.Set("uModel", Matrix4x4.Identity);
         foreach (var b in _frameBatches) b.Mesh!.DrawAll();
         GL.Disable(EnableCap.PolygonOffsetFill);
