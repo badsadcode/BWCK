@@ -46,8 +46,25 @@
     <Style TargetType="Expander">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
+    <!-- Splitters: a visible bar (they used to be background-colored, so nobody could find them),
+         orange while hovered or dragged. -->
     <Style TargetType="GridSplitter">
-        <Setter Property="Background" Value="{StaticResource BgBrush}"/>
+        <Setter Property="Background" Value="{StaticResource BorderBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Border x:Name="bar" Background="{TemplateBinding Background}" CornerRadius="2"/>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bar" Property="Background" Value="{StaticResource AccentBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="bar" Property="Background" Value="{StaticResource AccentBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style TargetType="ToolTip">
         <Setter Property="Background" Value="#202124"/>

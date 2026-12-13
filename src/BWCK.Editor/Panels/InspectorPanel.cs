@@ -103,9 +103,10 @@ public sealed class InspectorPanel : DockPanel
 
     private UIElement? BuildExtra(IReadOnlyList<object> targets)
     {
-        var nodes = targets.OfType<SceneNode>().ToList();
-        if (nodes.Count == 0) return null;
         var stack = new StackPanel();
+        if (SurfaceSection() is { } surface) stack.Children.Add(surface);
+        var nodes = targets.OfType<SceneNode>().ToList();
+        if (nodes.Count == 0) return stack.Children.Count > 0 ? stack : null;
 
         // Typed entity properties from the definition (only when all are the same class).
         if (nodes.All(n => n is EntityNode) && nodes.Cast<EntityNode>().Select(e => e.ClassName).Distinct().Count() == 1)
@@ -122,6 +123,79 @@ public sealed class InspectorPanel : DockPanel
             stack.Children.Add(PropertyGrid.Section("Brush info", info));
         }
         return stack;
+    }
+
+    private const string TextureFilter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.tga";
+
+    /// <summary>
+    /// Texturing the selection: assign a material, or pick an image (reuses or creates its material). Only the
+    /// selection changes; editing a material itself (Materials panel) changes everything that uses it.
+    /// </summary>
+    private UIElement? SurfaceSection()
+    {
+        var sel = _ctx.Doc.Selection;
+        if (!_ctx.Actions.HasMaterialTargets()) return null;
+        var panel = new StackPanel();
+        bool faces = sel.Faces.Count > 0;
+        if (!faces) // faces already show their Material row above
+        {
+            var combo = _grid.ChoiceEditor(() => _ctx.Doc.Scene.Materials.Select(m => m.Name), SelectionMaterial, name =>
+            {
+                _ctx.Status(_ctx.Actions.ApplyMaterial(name));
+                _ctx.CurrentMaterial = name;
+            });
+            panel.Children.Add(Row("Material", combo, "Assign this material to the selection only"));
+        }
+        var pick = new Button { Content = "Choose image…", Padding = new Thickness(8, 1, 8, 1), HorizontalAlignment = HorizontalAlignment.Left };
+        pick.Click += (_, _) =>
+        {
+            var path = _grid.BrowseAsset?.Invoke(TextureFilter);
+            if (path == null) return;
+            _ctx.Status(_ctx.Actions.ApplyTexture(path));
+            if (_ctx.Actions.MaterialForTexture(path) is { } m) _ctx.CurrentMaterial = m.Name;
+        };
+        panel.Children.Add(Row("Texture", pick, "Texture the selection with an image: reuses the material that has it, or makes a new one"));
+
+        // UV quick actions: selected faces, or every face of the selected brushes. Each is one undo step.
+        if (faces || sel.Brushes().Count > 0)
+        {
+            var tools = new WrapPanel { Margin = new Thickness(4, 2, 4, 2) };
+            void UvButton(string text, string tip, string undoName, Action<UvParams, IReadOnlyList<System.Numerics.Vector3>, System.Numerics.Vector3> op)
+            {
+                var b = new Button { Content = text, ToolTip = tip, Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(0, 0, 3, 3) };
+                b.Click += (_, _) => _ctx.Status(_ctx.Actions.TransformUvs(undoName, op));
+                tools.Children.Add(b);
+            }
+            UvButton("Fit", "Stretch the texture once across each face", "Fit texture", (uv, poly, n) => BWCK.Core.Meshing.Meshers.FitUv(uv, poly, n));
+            UvButton("Reset", "1 m repeats, no offset, rotation or shear", "Reset texture", (uv, _, _) =>
+                { uv.ScaleU = uv.ScaleV = 1; uv.OffsetU = uv.OffsetV = uv.Rotation = uv.ShearU = uv.ShearV = 0; });
+            UvButton("Flip U", "Mirror horizontally", "Flip texture U", (uv, _, _) => uv.ScaleU = -uv.ScaleU);
+            UvButton("Flip V", "Mirror vertically", "Flip texture V", (uv, _, _) => uv.ScaleV = -uv.ScaleV);
+            UvButton("⟲ 90°", "Rotate the texture 90° counter-clockwise", "Rotate texture", (uv, _, _) => uv.Rotation = Wrap(uv.Rotation + 90));
+            UvButton("⟳ 90°", "Rotate the texture 90° clockwise", "Rotate texture", (uv, _, _) => uv.Rotation = Wrap(uv.Rotation - 90));
+            UvButton("× 2", "Texture twice as big (both axes)", "Scale texture", (uv, _, _) => { uv.ScaleU *= 2; uv.ScaleV *= 2; });
+            UvButton("÷ 2", "Texture half as big (both axes)", "Scale texture", (uv, _, _) => { uv.ScaleU /= 2; uv.ScaleV /= 2; });
+            panel.Children.Add(Row("UV", tools, faces ? "Applies to the selected faces" : "Applies to every face of the selected brushes"));
+        }
+        panel.Children.Add(new TextBlock
+        {
+            Text = faces ? "Changes only the selected faces." : "Changes only the selection. Editing a material in the Materials panel changes every face that uses it.",
+            TextWrapping = TextWrapping.Wrap, Foreground = PropertyGrid.LabelBrush, FontSize = 11, Margin = new Thickness(6, 2, 6, 4),
+        });
+        return PropertyGrid.Section("Surface", panel);
+    }
+
+    private static float Wrap(float degrees) { degrees %= 360; return degrees > 180 ? degrees - 360 : degrees <= -180 ? degrees + 360 : degrees; }
+
+    /// <summary>The one material used by every selected brush face / terrain / road, or Mixed.</summary>
+    private object? SelectionMaterial()
+    {
+        var sel = _ctx.Doc.Selection;
+        var names = sel.Brushes().SelectMany(b => b.Brush.Faces.Select(f => f.Material))
+            .Concat(sel.Nodes.OfType<TerrainNode>().Select(t => t.Material))
+            .Concat(sel.Nodes.OfType<PathNode>().Select(p => p.RoadMaterial))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToList();
+        return names.Count == 1 ? names[0] : names.Count == 0 ? null : PropertyGrid.Mixed.Value;
     }
 
     private UIElement EntityProps(EntityClassDef def, List<SceneNode> nodes)
@@ -222,11 +296,28 @@ public sealed class FaceProxy
 
     [Category("Surface"), MaterialName] public string Material { get => F.Material; set => F.Material = value; }
     [Category("Texture mapping")] public UvMapping Mapping { get => F.Uv.Mapping; set => F.Uv.Mapping = value; }
+    /// <summary>Proportional scale: sets U and scales V by the same factor (keeps the aspect and any flip).</summary>
+    [Category("Texture mapping"), DisplayName("Scale (keep ratio)"), Description("Meters per texture repeat. Changes U and V together, keeping their ratio and flips.")]
+    public float ScaleUniform
+    {
+        get => MathF.Abs(F.Uv.ScaleU);
+        set
+        {
+            if (value <= 0 || F.Uv.ScaleU == 0) return;
+            float k = value / MathF.Abs(F.Uv.ScaleU);
+            F.Uv.ScaleU *= k;
+            F.Uv.ScaleV *= k;
+        }
+    }
     [Category("Texture mapping"), DisplayName("Scale U")] public float ScaleU { get => F.Uv.ScaleU; set => F.Uv.ScaleU = value; }
     [Category("Texture mapping"), DisplayName("Scale V")] public float ScaleV { get => F.Uv.ScaleV; set => F.Uv.ScaleV = value; }
     [Category("Texture mapping"), DisplayName("Offset U")] public float OffsetU { get => F.Uv.OffsetU; set => F.Uv.OffsetU = value; }
     [Category("Texture mapping"), DisplayName("Offset V")] public float OffsetV { get => F.Uv.OffsetV; set => F.Uv.OffsetV = value; }
     [Category("Texture mapping"), DisplayName("Rotation (°)")] public float Rotation { get => F.Uv.Rotation; set => F.Uv.Rotation = value; }
+    [Category("Texture mapping"), DisplayName("Shear U (°)"), Description("Leans the texture's U direction along V (-85..85°)")]
+    public float ShearU { get => F.Uv.ShearU; set => F.Uv.ShearU = Math.Clamp(value, -85f, 85f); }
+    [Category("Texture mapping"), DisplayName("Shear V (°)"), Description("Leans the texture's V direction along U (-85..85°)")]
+    public float ShearV { get => F.Uv.ShearV; set => F.Uv.ShearV = Math.Clamp(value, -85f, 85f); }
 
     public override bool Equals(object? obj) => obj is FaceProxy p && p._brush == _brush && p._face == _face;
     public override int GetHashCode() => HashCode.Combine(_brush, _face);

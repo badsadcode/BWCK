@@ -480,28 +480,123 @@ public sealed class EditorActions
 
     // ======================================================================= materials
 
+    // Materials are a shared library: editing a MaterialDef changes every face that uses it. Texturing a selection
+    // therefore means *assigning* a material to it (ApplyMaterial / ApplyTexture), never editing the definition.
+
+    /// <summary>True when the selection has something a material can go on (faces, brushes, terrain, roads).</summary>
+    public bool HasMaterialTargets() =>
+        Sel.Faces.Count > 0 || Sel.Brushes().Count > 0 || Sel.Nodes.Any(n => n is TerrainNode or PathNode);
+
+    public const string NoMaterialTargets = "Select brushes, faces, terrain or a road first";
+
     public string ApplyMaterial(string material)
+    {
+        if (!HasMaterialTargets()) return NoMaterialTargets;
+        string what = "";
+        _doc.Execute("Apply material", tx => what = ApplyMaterialTo(tx, material));
+        return $"Applied '{material}' to {what}";
+    }
+
+    /// <summary>
+    /// Textures the selection with an image (project-relative path): reuses the material that already has this
+    /// texture, or creates one named after the file, and applies it to the selection only. One undo step.
+    /// </summary>
+    public string ApplyTexture(string storedTexturePath)
+    {
+        if (!HasMaterialTargets()) return NoMaterialTargets;
+        var existing = MaterialForTexture(storedTexturePath);
+        var name = existing?.Name ?? UniqueMaterialName(Path.GetFileNameWithoutExtension(storedTexturePath));
+        string what = "";
+        _doc.Execute($"Texture {name}", tx =>
+        {
+            if (existing == null)
+            {
+                tx.ModifySceneSettings();
+                Scene.Materials.Add(new MaterialDef { Name = name, Color = ColorRgb.White, TexturePath = storedTexturePath });
+            }
+            what = ApplyMaterialTo(tx, name);
+        }, ChangeKind.Nodes | ChangeKind.Settings);
+        return existing == null ? $"Created material '{name}' and applied it to {what}" : $"Applied '{name}' to {what}";
+    }
+
+    /// <summary>The material whose texture is this file, if any (so one image doesn't spawn many materials).</summary>
+    public MaterialDef? MaterialForTexture(string storedTexturePath) =>
+        Scene.Materials.FirstOrDefault(m => string.Equals(m.TexturePath, storedTexturePath, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A free material name based on a file name: "Stone Wall" → "stone_wall", then "stone_wall_2"...</summary>
+    public string UniqueMaterialName(string baseName)
+    {
+        baseName = string.IsNullOrWhiteSpace(baseName) ? "material" : baseName.Trim().ToLowerInvariant().Replace(' ', '_');
+        var name = baseName;
+        for (int i = 2; Scene.FindMaterial(name) != null; i++) name = $"{baseName}_{i}";
+        return name;
+    }
+
+    /// <summary>Assigns a material to the selected faces, or else to the selected brushes, terrain and roads.
+    /// Returns a short description of what got it.</summary>
+    private string ApplyMaterialTo(ChangeTransaction tx, string material)
     {
         if (Sel.Faces.Count > 0)
         {
             var faces = Sel.Faces.ToList();
-            _doc.Execute("Apply material", tx =>
-            {
-                foreach (var (b, f) in faces) { tx.Modify(b); b.Brush.Faces[f].Material = material; }
-            });
-            return $"Applied '{material}' to {faces.Count} face(s)";
+            foreach (var (b, f) in faces) { tx.Modify(b); b.Brush.Faces[f].Material = material; }
+            return $"{faces.Count} face(s)";
         }
         var brushes = Sel.Brushes();
         var terrains = Sel.Nodes.OfType<TerrainNode>().ToList();
         var paths = Sel.Nodes.OfType<PathNode>().ToList();
-        if (brushes.Count + terrains.Count + paths.Count == 0) return "Select brushes, faces, terrain or a road first";
-        _doc.Execute("Apply material", tx =>
+        foreach (var b in brushes) { tx.Modify(b); foreach (var f in b.Brush.Faces) f.Material = material; }
+        foreach (var t in terrains) { tx.Modify(t); t.Material = material; }
+        foreach (var p in paths) { tx.Modify(p); p.RoadMaterial = material; }
+        return string.Join(", ", new[] { (brushes.Count, "brush(es)"), (terrains.Count, "terrain"), (paths.Count, "road(s)") }
+            .Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}"));
+    }
+
+    /// <summary>Faces the UV buttons work on: the selected faces, or else every face of the selected brushes.</summary>
+    private List<(BrushNode Brush, int Face)> UvTargets() =>
+        Sel.Faces.Count > 0 ? Sel.Faces.ToList()
+            : Sel.Brushes().SelectMany(b => Enumerable.Range(0, b.Brush.Faces.Count).Select(i => (b, i))).ToList();
+
+    /// <summary>
+    /// Applies a UV operation to the selected faces (or all faces of the selected brushes) in one undo step.
+    /// The callback gets the face's UV params, its corners in world space and its world normal (for Fit).
+    /// </summary>
+    public string TransformUvs(string name, Action<UvParams, IReadOnlyList<Vector3>, Vector3> op)
+    {
+        var targets = UvTargets();
+        if (targets.Count == 0) return "Select faces (Surface tool, U) or brushes first";
+        _doc.Execute(name, tx =>
         {
-            foreach (var b in brushes) { tx.Modify(b); foreach (var f in b.Brush.Faces) f.Material = material; }
-            foreach (var t in terrains) { tx.Modify(t); t.Material = material; }
-            foreach (var p in paths) { tx.Modify(p); p.RoadMaterial = material; }
+            foreach (var brush in targets.Select(t => t.Brush).Distinct()) tx.Modify(brush);
+            foreach (var (b, f) in targets)
+            {
+                var poly = b.Brush.Polygons[f];
+                if (poly.Count < 3) continue;
+                var world = b.WorldMatrix;
+                Matrix4x4.Invert(world, out var inv);
+                var n = Vector3.Normalize(Vector3.TransformNormal(b.Brush.Faces[f].Plane.Normal.ToVector3(), Matrix4x4.Transpose(inv)));
+                op(b.Brush.Faces[f].Uv, poly.Select(p => Vector3.Transform(p.ToVector3(), world)).ToList(), n);
+            }
         });
-        return $"Applied '{material}'";
+        return $"{name}: {targets.Count} face(s)";
+    }
+
+    /// <summary>How widely a material is used (for the material editor's "shared by" line).</summary>
+    public (int Faces, int Brushes, int Other) MaterialUsage(string material)
+    {
+        int faces = 0, brushes = 0, other = 0;
+        foreach (var n in Scene.AllNodes())
+            switch (n)
+            {
+                case BrushNode b:
+                    int c = 0;
+                    foreach (var f in b.Brush.Faces) if (string.Equals(f.Material, material, StringComparison.OrdinalIgnoreCase)) c++;
+                    if (c > 0) { faces += c; brushes++; }
+                    break;
+                case TerrainNode t when string.Equals(t.Material, material, StringComparison.OrdinalIgnoreCase): other++; break;
+                case PathNode p when string.Equals(p.RoadMaterial, material, StringComparison.OrdinalIgnoreCase): other++; break;
+            }
+        return (faces, brushes, other);
     }
 
     /// <summary>Renames a material and every reference to it.</summary>

@@ -38,8 +38,17 @@ public static class Meshers
         return mesh;
     }
 
-    /// <summary>Planar UV projection for a point on a face with world normal <paramref name="n"/>.</summary>
+    /// <summary>Planar UV projection for a point on a face with world normal <paramref name="n"/>:
+    /// project (world- or face-aligned) → rotate → shear → scale → offset.</summary>
     public static Vector2 ComputeUv(Vector3 worldPos, Vector3 n, UvParams uv)
+    {
+        var st = ProjectUv(worldPos, n, uv);
+        st = new Vector2(st.X / (uv.ScaleU == 0 ? 1 : uv.ScaleU), st.Y / (uv.ScaleV == 0 ? 1 : uv.ScaleV));
+        return st + new Vector2(uv.OffsetU, uv.OffsetV);
+    }
+
+    /// <summary>The UV before scale and offset (projection, rotation, shear): in meters on the face.</summary>
+    public static Vector2 ProjectUv(Vector3 worldPos, Vector3 n, UvParams uv)
     {
         Vector2 st;
         if (uv.Mapping == UvMapping.FaceAligned)
@@ -60,8 +69,36 @@ public static class Meshers
             float r = uv.Rotation * MathUtil.Deg2Rad, c = MathF.Cos(r), s = MathF.Sin(r);
             st = new Vector2(st.X * c - st.Y * s, st.X * s + st.Y * c);
         }
-        st = new Vector2(st.X / (uv.ScaleU == 0 ? 1 : uv.ScaleU), st.Y / (uv.ScaleV == 0 ? 1 : uv.ScaleV));
-        return st + new Vector2(uv.OffsetU, uv.OffsetV);
+        if (uv.ShearU != 0 || uv.ShearV != 0)
+        {
+            float su = MathF.Tan(Math.Clamp(uv.ShearU, -85f, 85f) * MathUtil.Deg2Rad);
+            float sv = MathF.Tan(Math.Clamp(uv.ShearV, -85f, 85f) * MathUtil.Deg2Rad);
+            st = new Vector2(st.X + st.Y * su, st.Y + st.X * sv);
+        }
+        return st;
+    }
+
+    /// <summary>
+    /// Fits the texture to a face: <paramref name="repeatsU"/> × <paramref name="repeatsV"/> repeats across the
+    /// face's extent (keeping rotation, shear and flips). <paramref name="worldPoly"/> are the face corners in world space.
+    /// </summary>
+    public static void FitUv(UvParams uv, IReadOnlyList<Vector3> worldPoly, Vector3 worldNormal, float repeatsU = 1, float repeatsV = 1)
+    {
+        if (worldPoly.Count < 3) return;
+        float minU = float.MaxValue, maxU = float.MinValue, minV = float.MaxValue, maxV = float.MinValue;
+        foreach (var p in worldPoly)
+        {
+            var st = ProjectUv(p, worldNormal, uv);
+            minU = MathF.Min(minU, st.X); maxU = MathF.Max(maxU, st.X);
+            minV = MathF.Min(minV, st.Y); maxV = MathF.Max(maxV, st.Y);
+        }
+        float su = MathF.Max(maxU - minU, 1e-4f) / MathF.Max(repeatsU, 1e-3f);
+        float sv = MathF.Max(maxV - minV, 1e-4f) / MathF.Max(repeatsV, 1e-3f);
+        // Keep flips: a negative scale runs the texture the other way across the same extent.
+        uv.ScaleU = uv.ScaleU < 0 ? -su : su;
+        uv.ScaleV = uv.ScaleV < 0 ? -sv : sv;
+        uv.OffsetU = -(uv.ScaleU < 0 ? maxU : minU) / uv.ScaleU;
+        uv.OffsetV = -(uv.ScaleV < 0 ? maxV : minV) / uv.ScaleV;
     }
 
     /// <summary>Heightmap → mesh in local space.</summary>

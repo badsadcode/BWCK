@@ -170,7 +170,7 @@ public partial class MainWindow : Window
         right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 100 });
         right.Children.Add(_rightTop);
-        var rs = new GridSplitter { Height = 5, HorizontalAlignment = HorizontalAlignment.Stretch, ResizeDirection = GridResizeDirection.Rows };
+        var rs = new GridSplitter { Height = 6, HorizontalAlignment = HorizontalAlignment.Stretch, ResizeDirection = GridResizeDirection.Rows, ToolTip = "Drag to resize" };
         Grid.SetRow(rs, 1); right.Children.Add(rs);
         Grid.SetRow(rightBottom, 2); right.Children.Add(rightBottom);
         Grid.SetColumn(right, 4);

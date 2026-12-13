@@ -155,6 +155,9 @@ public sealed class MaterialsPanel : DockPanel
     private readonly EditorContext _ctx;
     private readonly ListBox _list = new() { BorderThickness = new Thickness(0) };
     private readonly PropertyGrid _grid = new();
+    /// <summary>"Editing X · used by N faces" above the material editor: materials are shared, so say so.</summary>
+    private readonly TextBlock _usage = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 4, 6, 4), FontSize = 11 };
+    private bool _usagePending;
     private readonly Dictionary<string, Border> _swatches = new(StringComparer.OrdinalIgnoreCase);
     private bool _rebuilding;
     private bool _selfEdit;
@@ -180,13 +183,18 @@ public sealed class MaterialsPanel : DockPanel
         Children.Add(bar);
 
         var split = new Grid();
-        split.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        split.RowDefinitions.Add(new RowDefinition { Height = new GridLength(5) });
-        split.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        // Material list | splitter (drag to resize) | material editor. The list scrolls, so it can be small.
+        split.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0.7, GridUnitType.Star), MinHeight = 60 });
+        split.RowDefinitions.Add(new RowDefinition { Height = new GridLength(6) });
+        split.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 80 });
         split.Children.Add(_list);
-        var splitter = new GridSplitter { Height = 5, HorizontalAlignment = HorizontalAlignment.Stretch, Background = Brushes.Transparent };
+        var splitter = new GridSplitter { Height = 6, HorizontalAlignment = HorizontalAlignment.Stretch, ResizeDirection = GridResizeDirection.Rows, ToolTip = "Drag to resize the list" };
         Grid.SetRow(splitter, 1); split.Children.Add(splitter);
-        Grid.SetRow(_grid, 2); split.Children.Add(_grid);
+        var editor = new DockPanel();
+        DockPanel.SetDock(_usage, Dock.Top);
+        editor.Children.Add(_usage);
+        editor.Children.Add(_grid);
+        Grid.SetRow(editor, 2); split.Children.Add(editor);
         Children.Add(split);
 
         _grid.BrowseAsset = browseAsset;
@@ -202,6 +210,7 @@ public sealed class MaterialsPanel : DockPanel
         _ctx.Doc.Changed += k =>
         {
             // Our own edits (scrubbing a value, dragging in the color popup) must not rebuild the UI under the mouse.
+            if (k.HasFlag(ChangeKind.Nodes) || k.HasFlag(ChangeKind.Structure) || k.HasFlag(ChangeKind.Document)) ScheduleUsage();
             if (_selfEdit) { _grid.RefreshValues(); UpdateSwatches(); return; }
             if (k.HasFlag(ChangeKind.Document) || (k.HasFlag(ChangeKind.Settings) && Signature() != _signature)) Dispatcher.BeginInvoke(Rebuild);
         };
@@ -248,6 +257,27 @@ public sealed class MaterialsPanel : DockPanel
         _rebuilding = false;
         var sel = Selected;
         if (sel != null) _grid.SetTargets(new object[] { sel }, Commit); else _grid.Clear();
+        UpdateUsage();
+    }
+
+    private void ScheduleUsage()
+    {
+        if (_usagePending) return;
+        _usagePending = true;
+        Dispatcher.BeginInvoke(() => { _usagePending = false; UpdateUsage(); }, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void UpdateUsage()
+    {
+        var m = Selected;
+        if (m == null) { _usage.Text = ""; return; }
+        var (faces, brushes, other) = _ctx.Actions.MaterialUsage(m.Name);
+        var used = faces == 0 && other == 0 ? "not used yet"
+            : "used by " + string.Join(" + ", new[] { faces > 0 ? $"{faces} face(s) on {brushes} brush(es)" : null, other > 0 ? $"{other} terrain/road(s)" : null }.Where(x => x != null));
+        bool shared = faces + other > 0;
+        _usage.Text = $"Editing material '{m.Name}' · {used}" + (m.Name == MaterialDef.DefaultName ? " (the default for new brushes)" : "")
+            + (shared ? ". Changes here apply to all of them; to texture just your selection, use the Inspector's Surface section." : ".");
+        _usage.Foreground = shared ? Brushes.Goldenrod : PropertyGrid.LabelBrush;
     }
 
     private Brush Swatch(MaterialDef m)
@@ -281,12 +311,29 @@ public sealed class MaterialsPanel : DockPanel
         _ctx.CurrentMaterial = m.Name;
         _ctx.Tools.Brush.Options.Material = m.Name;
         _grid.SetTargets(new object[] { m }, Commit);
+        UpdateUsage();
     }
 
     private void Commit(string prop, Action mutate, bool merge)
     {
         var m = Selected;
         if (m == null) return;
+        if (prop == nameof(MaterialDef.TexturePath) && m.Name == MaterialDef.DefaultName)
+        {
+            // dev_grid is the fallback on every untextured face: giving it a texture would repaint the whole map.
+            // Make a material from the image instead (and put it on the selection, if any).
+            var old = m.TexturePath;
+            mutate();
+            var chosen = m.TexturePath;
+            m.TexturePath = old;
+            _grid.RefreshValues();
+            if (string.IsNullOrWhiteSpace(chosen)) return;
+            if (_ctx.Actions.HasMaterialTargets()) _ctx.Status(_ctx.Actions.ApplyTexture(chosen) + " (dev_grid stays as the default)");
+            else CreateFromStoredTexture(chosen);
+            _ctx.CurrentMaterial = _ctx.Actions.MaterialForTexture(chosen)?.Name ?? _ctx.CurrentMaterial;
+            Rebuild();
+            return;
+        }
         var oldName = m.Name;
         _selfEdit = prop != nameof(MaterialDef.Name);
         try
@@ -311,14 +358,15 @@ public sealed class MaterialsPanel : DockPanel
         finally { _selfEdit = false; }
     }
 
-    public void Create(string? texturePath)
+    public void Create(string? texturePath) => CreateFromStoredTexture(texturePath != null ? _ctx.Doc.Paths.MakeRelative(texturePath) : null);
+
+    /// <summary>New material, textured with a project-relative image path (or a flat grey when null).</summary>
+    private void CreateFromStoredTexture(string? storedTexture)
     {
         var scene = _ctx.Doc.Scene;
-        var baseName = texturePath != null ? Path.GetFileNameWithoutExtension(texturePath).ToLowerInvariant().Replace(' ', '_') : "material";
-        var name = baseName;
-        for (int i = 2; scene.FindMaterial(name) != null; i++) name = $"{baseName}_{i}";
+        var name = _ctx.Actions.UniqueMaterialName(storedTexture != null ? Path.GetFileNameWithoutExtension(storedTexture) : "material");
         var m = new MaterialDef { Name = name, Color = ColorRgb.White };
-        if (texturePath != null) m.TexturePath = _ctx.Doc.Paths.MakeRelative(texturePath);
+        if (storedTexture != null) m.TexturePath = storedTexture;
         else m.Color = ColorRgb.Parse("#a0a0a0");
         _ctx.Doc.Execute($"New material {name}", tx => { tx.ModifySceneSettings(); scene.Materials.Add(m); }, ChangeKind.Settings);
         _ctx.CurrentMaterial = name;

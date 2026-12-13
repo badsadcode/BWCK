@@ -24,6 +24,9 @@ public sealed class UvParams
     public float OffsetV { get; set; }
     /// <summary>Rotation in degrees.</summary>
     public float Rotation { get; set; }
+    /// <summary>Shear in degrees (applied after rotation): U leans along V, V leans along U. 0 = none.</summary>
+    public float ShearU { get; set; }
+    public float ShearV { get; set; }
 
     public UvParams Clone() => (UvParams)MemberwiseClone();
 }
