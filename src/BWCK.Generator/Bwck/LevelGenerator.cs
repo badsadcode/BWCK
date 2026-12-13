@@ -57,6 +57,12 @@ public sealed class GeneratorSettings
     [Category("Output"), DisplayName("Plan notes"), Description("Add editor notes with the level plan (critical path, keys, secret).")]
     public bool PlanNotes { get; set; } = true;
 
+    [Category("Output"), DisplayName("Material themes"),
+     Description("Comma-separated themes, e.g. \"concrete,lab,office\". Each room gets one (picked by seed); its floor, walls " +
+                 "and ceiling use gen_<theme>_floor / _wall / _ceiling so a game can texture rooms differently. " +
+                 "Corridors, stairwells and ladder shafts use the first theme. Empty = gen_floor / gen_wall / gen_ceiling everywhere.")]
+    public string Themes { get; set; } = "";
+
     /// <summary>Any other generator setting by its name (<c>map_size</c>, <c>arch_style</c>…, see the generator's
     /// ConfigDocs). Applied last.</summary>
     [Browsable(false)]
@@ -167,11 +173,16 @@ public static class LevelGenerator
 
         // ---- brushes
         int shell = (int)Math.Round(s.WallThickness * UnitsPerMeter);
+        var themeOf = ThemePicker(level, s);
+        var usedThemes = new HashSet<string>();
         foreach (var b in Export.Brushes.Build(level, shell))
         {
-            var node = BrushNodeFrom(b, level.Hazard);
+            var theme = themeOf(b.Owner);
+            if (theme != null) usedThemes.Add(theme);
+            var node = BrushNodeFrom(b, level.Hazard, theme);
             if (node != null) GroupFor(b.Owner).AddChild(node);
         }
+        EnsureThemeMaterials(scene, usedThemes);
 
         // ---- liquids (as the .map exporter does): hazard pools one step deep, water up to its surface
         int sc = level.CellSize;
@@ -256,8 +267,49 @@ public static class LevelGenerator
         return $"{char.ToUpperInvariant(kind[0])}{kind.Substring(1)} {id}".Trim();
     }
 
+    // ------------------------------------------------------------------ material themes
+
+    /// <summary>Roles that follow a room's theme; everything else (doors, glass, hazards…) keeps its shared material.</summary>
+    private static readonly string[] ThemedRoles = { "floor", "wall", "ceiling" };
+
+    /// <summary>
+    /// owner ("room:3", "corridor:2", "shell"…) → theme name, or null for no theme. Rooms pick from the list by
+    /// seed and room id (stable when other settings change); connective spaces use the first theme.
+    /// </summary>
+    private static Func<string, string> ThemePicker(Level level, GeneratorSettings s)
+    {
+        var themes = (s.Themes ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(t => new string(t.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray())).ToArray();
+        if (themes.Length == 0) return _ => null;
+        return owner =>
+        {
+            if (owner == null || !owner.StartsWith("room:") || !int.TryParse(owner.AsSpan(5), out var id)) return themes[0];
+            var room = level.Rooms.FirstOrDefault(r => r.Id == id);
+            if (room == null || room.Kind is "stairwell" or "ladder") return themes[0];
+            uint h = unchecked((uint)(s.Seed * 73856093) ^ (uint)(id * 19349663));
+            h = unchecked((h ^ (h >> 13)) * 1274126177u);
+            return themes[(h ^ (h >> 16)) % (uint)themes.Length];
+        };
+    }
+
+    private static string ThemedMat(string role, string theme) =>
+        theme != null && ThemedRoles.Contains(role) ? $"gen_{theme}_{role}" : Mat(role);
+
+    /// <summary>Material defs for the themed names, coloured like their base role so the editor view stays familiar.</summary>
+    private static void EnsureThemeMaterials(Scene scene, IEnumerable<string> themes)
+    {
+        foreach (var theme in themes)
+            foreach (var role in ThemedRoles)
+            {
+                var name = $"gen_{theme}_{role}";
+                if (scene.Materials.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))) continue;
+                var b = Materials.First(m => m.Role == role);
+                scene.Materials.Add(new MaterialDef { Name = name, Color = ColorRgb.Parse(b.Color), DevGrid = b.Grid, Opacity = b.Opacity, Emission = b.Emission });
+            }
+    }
+
     /// <summary>One generator brush → a BWCK brush node whose origin is the bottom centre of its footprint.</summary>
-    private static BrushNode BrushNodeFrom(GBrush b, Dictionary<Cell, string> hazard)
+    private static BrushNode BrushNodeFrom(GBrush b, Dictionary<Cell, string> hazard, string theme = null)
     {
         var pts = new List<(double X, double Y, double Z)>();
         if (b.Corner != null)
@@ -279,7 +331,7 @@ public static class LevelGenerator
         // Hazard floors (slime / lava / spikes) colour the top of the brush under them.
         string topRole = b.Top;
         if (b.Top == "floor" && hazard.TryGetValue(new Cell((int)Math.Floor((b.X0 + 1) / 32.0), (int)Math.Floor((b.Y0 + 1) / 32.0)), out var hz)) topRole = "hazard_" + hz;
-        var node = Hull(pts, Mat(b.Side), Mat(topRole), Mat(b.Bottom), b.Corner != null);
+        var node = Hull(pts, ThemedMat(b.Side, theme), ThemedMat(topRole, theme), ThemedMat(b.Bottom, theme), b.Corner != null);
         if (node == null) return null;
         node.Name = b.Corner != null ? "Corner" : b.TopSlope != null ? "Ramp" : b.Slope != null ? "Vault" : b.Top == "floor" ? "Floor" : b.Bottom == "ceiling" || b.Bottom == "sky" ? "Ceiling" : "Wall";
         if (b.Part != null) node.Properties["part"] = b.Part;

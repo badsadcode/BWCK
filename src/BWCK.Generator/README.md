@@ -43,10 +43,14 @@ Units: the generator works in Quake units, **Z up, 32 units = 1 m**. BWCK: meter
 - **Hollow shell** (`Brushes.Build(level, shell)`): with `shell > 0` only solid within that many units of open
   space is kept (walls, floors and ceilings of that thickness) instead of one block from the lowest to the
   highest point. `GeneratorTests.ShellIsSealed` checks it stays sealed.
+- **Material themes** (`GeneratorSettings.Themes`, e.g. `"concrete,lab,lab,office"`): each room picks one by
+  seed and room id; its floor, walls and ceiling become `gen_<theme>_floor` / `_wall` / `_ceiling` so a game can
+  texture rooms differently. Corridors, stairwells, ladder shafts and the shell use the first theme; repeat a
+  name to make it more common. Empty (the default) keeps the plain `gen_*` names. `GeneratorTests.MaterialThemesPerRoom`.
 
 Keep this list up to date when you change generator behaviour.
 
 ## Ideas (see docs/ROADMAP.md)
 
-Per-game entity classes, material sets per architecture style, regenerate one room, generate into a
+Per-game entity classes, themes chosen by room kind (not just by seed), regenerate one room, generate into a
 hand-drawn outline, outdoor presets on terrain.

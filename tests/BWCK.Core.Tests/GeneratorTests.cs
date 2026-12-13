@@ -129,4 +129,36 @@ public class GeneratorTests
         Assert.InRange(bb.Min.X - ba.Max.X, 15, 17);
         Assert.InRange(MathF.Abs(bb.Min.Y - ba.Min.Y), 0, 0.25f);
     }
+    [Fact]
+    public void MaterialThemesPerRoom()
+    {
+        var s = new GeneratorSettings { Preset = GenPreset.Facility, Seed = 7, Themes = "concrete, Lab, office" };
+        var level = LevelGenerator.Generate(s);
+        var scene = new Scene();
+        var group = LevelGenerator.ToGroup(level, s, scene);
+
+        string ThemeOf(SceneNode g) => g.SelfAndDescendants().OfType<BrushNode>().SelectMany(b => b.Brush.Faces)
+            .Select(f => f.Material).FirstOrDefault(m => m.EndsWith("_wall") && m != "gen_wall") ?? "";
+        var rooms = group.Children.Where(c => c.Properties.TryGetValue("owner", out var o) && o.StartsWith("room:")).ToList();
+        var used = rooms.Select(ThemeOf).Where(t => t != "").Distinct().ToList();
+        Assert.True(used.Count >= 2, $"rooms should differ, got {string.Join(", ", used)}");
+        Assert.All(used, t => Assert.Contains(t, new[] { "gen_concrete_wall", "gen_lab_wall", "gen_office_wall" }));
+
+        // Connective spaces take the first theme.
+        var corridors = group.Children.Where(c => c.Properties.TryGetValue("owner", out var o) && o.StartsWith("corridor:"));
+        Assert.All(corridors.Select(ThemeOf).Where(t => t != ""), t => Assert.Equal("gen_concrete_wall", t));
+
+        // Every face's material exists in the scene.
+        var faces = group.SelfAndDescendants().OfType<BrushNode>().SelectMany(b => b.Brush.Faces).ToList();
+        Assert.All(faces, f => Assert.NotNull(scene.FindMaterial(f.Material)));
+    }
+
+    [Fact]
+    public void NoThemesMeansBaseMaterials()
+    {
+        var (_, group, _) = Make(GenPreset.Facility, 7);
+        var mats = group.SelfAndDescendants().OfType<BrushNode>().SelectMany(b => b.Brush.Faces).Select(f => f.Material).ToHashSet();
+        Assert.Contains("gen_wall", mats);
+        Assert.DoesNotContain(mats, m => m.StartsWith("gen_") && m.Count(c => c == '_') > 1 && m.EndsWith("_wall"));
+    }
 }
